@@ -41,7 +41,11 @@ val releaseSigning: Properties? = rootDir.resolve("signing/keystore.properties")
 
 android {
     namespace = "com.cherryzp.animalshelter"
-    compileSdk = libs.versions.androidCompileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.androidCompileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.androidCompileSdkMinor.get().toInt()
+        }
+    }
 
     defaultConfig {
         applicationId = "com.cherryzp.animalshelter"

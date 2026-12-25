@@ -32,17 +32,23 @@ import org.jetbrains.compose.resources.vectorResource
 private external fun navigatorLanguage(): String
 
 // 브라우저 언어를 바꾼 것처럼 한다 — Compose(Locale.current)는 navigator.languages[0], CMP 리소스 비구성
-// 경로(getString)는 navigator.language를 읽는다. 인스턴스에 덮어쓴 속성을 지우면 원래 값으로 돌아간다.
+// 경로(getString)는 navigator.language를 읽는다. CMP 1.13부터 Compose는 언어를 들고 있다가
+// languagechange 이벤트에서만 다시 읽으므로 실제 브라우저처럼 이벤트도 보낸다.
+// 인스턴스에 덮어쓴 속성을 지우면 원래 값으로 돌아간다.
 @OptIn(ExperimentalWasmJsInterop::class)
 @JsFun(
     "(tag) => {" +
         " Object.defineProperty(navigator, 'language', { configurable: true, get: () => tag });" +
-        " Object.defineProperty(navigator, 'languages', { configurable: true, get: () => [tag] }); }"
+        " Object.defineProperty(navigator, 'languages', { configurable: true, get: () => [tag] })" +
+        "; window.dispatchEvent(new Event('languagechange')); }"
 )
 private external fun overrideNavigatorLanguage(tag: String)
 
 @OptIn(ExperimentalWasmJsInterop::class)
-@JsFun("() => { delete navigator.language; delete navigator.languages; }")
+@JsFun(
+    "() => { delete navigator.language; delete navigator.languages;" +
+        " window.dispatchEvent(new Event('languagechange')); }"
+)
 private external fun restoreNavigatorLanguage()
 
 /** 지금 브라우저 언어가 아닌 쪽(ko ↔ en) — 다른 테스트가 읽지 않아 CMP 문구 캐시가 비어 있는 언어. */
