@@ -1,9 +1,12 @@
 // 웹 진입점 파일 이름은 Kotlin/Wasm 관례대로 main.kt로 둔다.
 @file:Suppress("ktlint:standard:filename")
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.window.ComposeViewport
 import com.cherryzp.animalshelter.App
 import com.cherryzp.animalshelter.PlatformHooks
@@ -56,6 +59,15 @@ private external fun listenLanguageChange(callback: () -> Unit)
 )
 private external fun applyDocumentLanguage()
 
+// 브라우저의 글자 크기 설정(기본 16px). 캔버스 글자는 이 설정을 받지 못해 배율로 넘긴다.
+// 브라우저 확대는 픽셀 비율로 따로 들어오고 이 값은 그대로라 두 번 커지지 않는다.
+@OptIn(ExperimentalWasmJsInterop::class)
+@JsFun("() => parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1")
+private external fun rootFontScale(): Double
+
+/** 화면이 견디는 글자 배율. 이보다 크게는 브라우저 확대로 본다. */
+private val FontScaleRange = 0.85f..2f
+
 /** 웹 진입점. 웹은 키 없이 중계 서버만 부른다(01-overview 7절). */
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalResourceApi::class)
 fun main() {
@@ -90,6 +102,7 @@ fun main() {
         applyDocumentLanguage()
         languageChanges.value++
     }
+    val fontScale = rootFontScale().toFloat().coerceIn(FontScaleRange)
     ComposeViewport(viewportContainerId = "root") {
         // 글꼴 둘과 문구·아이콘을 받은 뒤 그린다 — 대체 글꼴이 먼저 보였다 바뀌지 않게(H2), 아직 못 읽은 문구·아이콘이
         // 빈칸으로 보이지 않게(웹 stringResource·painterResource는 비동기 — ResourcesPreload.kt). 모두 같이 받는다.
@@ -105,7 +118,12 @@ fun main() {
             optional = icons.all { it.value != null }
         )
         if (open) {
-            App(hooks.copy(reducedMotion = reducedMotion.value))
+            val density = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(density.density, density.fontScale * fontScale)
+            ) {
+                App(hooks.copy(reducedMotion = reducedMotion.value))
+            }
         }
     }
 }

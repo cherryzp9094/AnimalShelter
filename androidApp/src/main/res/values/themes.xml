@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 브랜드 원색 #0A81AB. 스플래시에서만 그대로 쓴다(06-design-direction 2.1). -->
-    <color name="brand_seed">#0A81AB</color>
+    <!-- 시작 화면 색 = 앱 바탕과 글자색. 다크는 values-night. -->
+    <color name="splash_background">#FFFAF3</color>
+    <color name="splash_logo">#4A3124</color>
 
-    <!-- 시작 화면: 파란 배경 + 흰 로고(런처 아이콘의 전경 레이어). -->
+    <!-- 시작 화면: 앱 바탕 + 갈색 로고(런처 아이콘의 전경 레이어를 칠해 쓴다). -->
     <style name="Theme.AnimalShelter.Splash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/brand_seed</item>
-        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_animal_shelter_foreground</item>
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
         <item name="postSplashScreenTheme">@style/Theme.AnimalShelter</item>
     </style>
 
