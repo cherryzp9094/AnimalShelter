@@ -57,6 +57,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -119,7 +121,7 @@ import com.cherryzp.animalshelter.ui.common.uiText
 import com.cherryzp.animalshelter.ui.preview.PreviewData
 import com.cherryzp.animalshelter.ui.theme.AnimalShelterTheme
 import com.cherryzp.animalshelter.ui.theme.TABULAR_NUMBERS
-import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.imageResource
 import org.jetbrains.compose.resources.stringResource
 
 /** 이 폭부터 2단(브리핑 B4 — 칸이 받은 폭). */
@@ -195,13 +197,13 @@ fun AnimalDetailScreen(
         onOpenMap = {
             viewModel.onExternalActionResult(ExternalActions.openMap(it.lat, it.lng, it.label))
         },
-        onCopyAddress = { viewModel.onCopyResult(ExternalActions.copyText(it)) },
+        onCopyAddress = { ExternalActions.copyText(it, viewModel::onCopyResult) },
         onMessageShown = viewModel::onMessageShown,
         onMessageAction = { action, id ->
             val link = state.message?.link
             viewModel.onMessageAction(action, id)
             if (action == MessageAction.COPY_LINK && link != null) {
-                viewModel.onLinkCopied(ExternalActions.copyText(link))
+                ExternalActions.copyText(link, viewModel::onLinkCopied)
             }
         },
         onOpenOfficialSite = {
@@ -212,7 +214,7 @@ fun AnimalDetailScreen(
             val url = state.shareUrl
             if (detail != null && title != null && url != null) {
                 val text = shareText(title, detail.shelterLine, noticeUntil)
-                viewModel.onShareResult(ExternalActions.share(title, text, url))
+                ExternalActions.share(title, text, url, viewModel::onShareResult)
             }
         },
         fromLink = fromLink,
@@ -551,8 +553,10 @@ private fun HomeButton(showName: Boolean, onClick: () -> Unit) {
                 }
             }
     ) {
+        // 원본(375px)을 28dp로 크게 줄인다 — 기본 품질로는 선이 계단처럼 깨진다
+        val logo = imageResource(Res.drawable.logo_white)
         Icon(
-            painter = painterResource(Res.drawable.logo_white),
+            painter = remember(logo) { BitmapPainter(logo, filterQuality = FilterQuality.Medium) },
             contentDescription = null,
             modifier = Modifier.size(28.dp)
         )

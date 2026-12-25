@@ -15,13 +15,14 @@ private external fun navigateTo(url: String)
 @JsFun("(text) => encodeURIComponent(text)")
 private external fun encodeUriComponent(text: String): String
 
-// 쓰기는 비동기(Promise)라 결과를 기다리지 않는다. 클립보드 API가 없으면(비보안 문맥) false.
+// 쓰기는 비동기(Promise)라 끝난 뒤 알린다. 클립보드 API가 없거나(비보안 문맥) 브라우저가 거절하면 false.
 @OptIn(ExperimentalWasmJsInterop::class)
 @JsFun(
-    "(text) => { if (!navigator.clipboard || !navigator.clipboard.writeText) return false; " +
-        "navigator.clipboard.writeText(text).catch(() => {}); return true; }"
+    "(text, done) => { " +
+        "if (!navigator.clipboard || !navigator.clipboard.writeText) { done(false); return; } " +
+        "navigator.clipboard.writeText(text).then(() => done(true), () => done(false)); }"
 )
-private external fun writeClipboard(text: String): Boolean
+private external fun writeClipboard(text: String, done: (Boolean) -> Unit)
 
 // 공유 시트(navigator.share)가 있고 canShare가 거절하지 않으면 부른다. 결과(취소 포함)는 기다리지 않는다.
 @OptIn(ExperimentalWasmJsInterop::class)
@@ -55,12 +56,17 @@ actual object ExternalActions {
     actual fun openMap(lat: Double, lng: Double, label: String): Boolean =
         openInNewTab("https://www.google.com/maps?q=$lat,$lng")
 
-    actual fun copyText(text: String): CopyFeedback =
-        if (writeClipboard(text)) CopyFeedback.NEEDS_APP_MESSAGE else CopyFeedback.FAILED
+    actual fun copyText(text: String, onResult: (CopyFeedback) -> Unit) = writeClipboard(text) {
+        onResult(if (it) CopyFeedback.NEEDS_APP_MESSAGE else CopyFeedback.FAILED)
+    }
 
-    actual fun share(title: String, text: String, url: String): ShareResult = when {
-        webShare(title, text, url) -> ShareResult.SHEET_SHOWN
-        writeClipboard("$text\n$url") -> ShareResult.COPIED
-        else -> ShareResult.FAILED
+    actual fun share(title: String, text: String, url: String, onResult: (ShareResult) -> Unit) {
+        if (webShare(title, text, url)) {
+            onResult(ShareResult.SHEET_SHOWN)
+        } else {
+            writeClipboard("$text\n$url") {
+                onResult(if (it) ShareResult.COPIED else ShareResult.FAILED)
+            }
+        }
     }
 }

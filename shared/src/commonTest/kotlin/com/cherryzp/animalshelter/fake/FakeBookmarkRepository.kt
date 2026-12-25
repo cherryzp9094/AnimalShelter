@@ -27,15 +27,18 @@ class FakeBookmarkRepository(
         list.any { it.animal.desertionNo == desertionNo }
     }.distinctUntilChanged()
 
-    override suspend fun add(animal: Animal) {
+    override suspend fun add(animal: Animal, fetchedAt: Instant?) {
         addCalls += animal
         val list = bookmarks.value
         val index = list.indexOfFirst { it.animal.desertionNo == animal.desertionNo }
         bookmarks.value = if (index >= 0) {
             // 실제 구현처럼 순서·savedAt을 두고, 새 스냅샷에 happenDate가 없으면 옛 값을 지킨다(R8)
-            list.toMutableList().also { it[index] = it[index].withSnapshot(animal) }
+            list.toMutableList().also {
+                it[index] =
+                    it[index].withSnapshot(animal).copy(fetchedAt = fetchedAt ?: now())
+            }
         } else {
-            listOf(Bookmark(animal, now())) + list
+            listOf(Bookmark(animal, now(), fetchedAt ?: now())) + list
         }
     }
 

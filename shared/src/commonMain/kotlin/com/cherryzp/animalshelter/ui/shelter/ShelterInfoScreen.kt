@@ -72,6 +72,7 @@ import com.cherryzp.animalshelter.ui.common.MessageSnackbarEffect
 import com.cherryzp.animalshelter.ui.common.OFFICIAL_SITE_URL
 import com.cherryzp.animalshelter.ui.common.PART_SEPARATOR
 import com.cherryzp.animalshelter.ui.common.RowFocusCorner
+import com.cherryzp.animalshelter.ui.common.WordText
 import com.cherryzp.animalshelter.ui.common.copyOnLongPress
 import com.cherryzp.animalshelter.ui.common.innerFocusRing
 import com.cherryzp.animalshelter.ui.common.outerFocusRing
@@ -115,7 +116,7 @@ fun ShelterInfoScreen(
         onOpenMap = {
             viewModel.onExternalActionResult(ExternalActions.openMap(it.lat, it.lng, it.label))
         },
-        onCopyAddress = { viewModel.onCopyResult(ExternalActions.copyText(it)) },
+        onCopyAddress = { ExternalActions.copyText(it, viewModel::onCopyResult) },
         onMessageShown = viewModel::onMessageShown,
         onOpenOfficialSite = {
             viewModel.onExternalActionResult(ExternalActions.openUrl(OFFICIAL_SITE_URL))
@@ -256,7 +257,7 @@ private fun ShelterBody(
         if (info != null && (state.today.isNotEmpty() || info.hours.isNotEmpty())) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (state.today.isNotEmpty()) {
-                    Text(
+                    WordText(
                         text = state.today.map { it.resolve() }.joinToString(PART_SEPARATOR),
                         style = MaterialTheme.typography.titleMedium
                             .copy(fontFeatureSettings = TABULAR_NUMBERS),
@@ -264,7 +265,7 @@ private fun ShelterBody(
                     )
                 }
                 state.dataNotice?.let {
-                    Text(
+                    WordText(
                         text = it.resolve(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -275,7 +276,7 @@ private fun ShelterBody(
         }
         info?.targetAnimals?.let {
             LabeledValue(label = stringResource(Res.string.label_target_animals)) {
-                Text(text = it, style = MaterialTheme.typography.bodyLarge)
+                WordText(text = it, style = MaterialTheme.typography.bodyLarge)
             }
         }
         if (info != null && info.facilities.isNotEmpty()) FacilitiesSection(info.facilities)
@@ -287,7 +288,7 @@ private fun ShelterBody(
             Text(stringResource(Res.string.action_shelter_notices))
         }
         if (info != null) DatesSection(info)
-        Text(
+        WordText(
             text = stringResource(Res.string.disclaimer),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -335,7 +336,7 @@ private fun ContactSection(
                 label = stringResource(Res.string.label_road_address),
                 modifier = Modifier.copyOnLongPress { onCopyAddress(it) }
             ) {
-                Text(text = it, style = MaterialTheme.typography.bodyLarge)
+                WordText(text = it, style = MaterialTheme.typography.bodyLarge)
             }
         }
         jibunAddress?.let {
@@ -343,7 +344,7 @@ private fun ContactSection(
                 label = stringResource(Res.string.label_jibun_address),
                 modifier = Modifier.copyOnLongPress { onCopyAddress(it) }
             ) {
-                Text(text = it, style = MaterialTheme.typography.bodyLarge)
+                WordText(text = it, style = MaterialTheme.typography.bodyLarge)
             }
         }
         if (tel != null || map != null) {

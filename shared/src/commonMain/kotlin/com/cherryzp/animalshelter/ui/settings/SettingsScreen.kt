@@ -65,6 +65,7 @@ import com.cherryzp.animalshelter.resources.title_privacy
 import com.cherryzp.animalshelter.resources.title_settings
 import com.cherryzp.animalshelter.ui.common.RowFocusCorner
 import com.cherryzp.animalshelter.ui.common.TopBarTitle
+import com.cherryzp.animalshelter.ui.common.WordText
 import com.cherryzp.animalshelter.ui.common.choiceState
 import com.cherryzp.animalshelter.ui.common.innerFocusRing
 import com.cherryzp.animalshelter.ui.detail.SourceText
@@ -292,7 +293,7 @@ private fun NavigationRow(label: String, onClick: () -> Unit) {
 
 @Composable
 private fun Hint(text: String) {
-    Text(
+    WordText(
         text = text,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

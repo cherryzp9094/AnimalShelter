@@ -11,6 +11,7 @@ import com.cherryzp.animalshelter.navigation.ShelterInfoKey
 import com.cherryzp.animalshelter.platform.CopyFeedback
 import com.cherryzp.animalshelter.resources.Res
 import com.cherryzp.animalshelter.resources.address_copied
+import com.cherryzp.animalshelter.resources.copy_failed
 import com.cherryzp.animalshelter.resources.external_open_failed
 import com.cherryzp.animalshelter.ui.common.MessageIds
 import com.cherryzp.animalshelter.ui.common.UiMessage
@@ -107,7 +108,7 @@ class ShelterInfoViewModel(
         message.value = when (feedback) {
             CopyFeedback.SHOWN_BY_SYSTEM -> return
             CopyFeedback.NEEDS_APP_MESSAGE -> messages.create(uiText(Res.string.address_copied))
-            CopyFeedback.FAILED -> messages.create(uiText(Res.string.external_open_failed))
+            CopyFeedback.FAILED -> messages.create(uiText(Res.string.copy_failed))
         }
     }
 

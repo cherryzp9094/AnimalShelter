@@ -11,6 +11,7 @@ import com.cherryzp.animalshelter.data.repository.SettingsRepository
 import com.cherryzp.animalshelter.data.repository.ShelterRepository
 import com.cherryzp.animalshelter.di.AppConfig
 import com.cherryzp.animalshelter.model.Animal
+import com.cherryzp.animalshelter.model.Bookmark
 import com.cherryzp.animalshelter.model.ShelterInfo
 import com.cherryzp.animalshelter.model.isEndedByDeath
 import com.cherryzp.animalshelter.model.seoulTodayStream
@@ -21,6 +22,7 @@ import com.cherryzp.animalshelter.resources.Res
 import com.cherryzp.animalshelter.resources.address_copied
 import com.cherryzp.animalshelter.resources.bookmark_added
 import com.cherryzp.animalshelter.resources.bookmark_removed
+import com.cherryzp.animalshelter.resources.copy_failed
 import com.cherryzp.animalshelter.resources.external_open_failed
 import com.cherryzp.animalshelter.resources.share_copied
 import com.cherryzp.animalshelter.ui.common.MessageAction
@@ -35,6 +37,7 @@ import com.cherryzp.animalshelter.ui.common.uiText
 import com.cherryzp.animalshelter.ui.shelter.shelterDataNotice
 import com.cherryzp.animalshelter.ui.shelter.todayParts
 import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -78,6 +81,8 @@ class AnimalDetailViewModel(
 ) : ViewModel() {
     private data class Local(
         val animal: Animal? = null,
+        /** 보이는 [animal]을 받은 시각(스냅샷이면 그때). */
+        val fetchedAt: Instant? = null,
         val isLoading: Boolean = true,
         val isStale: Boolean = false,
         val isRefreshFailed: Boolean = false,
@@ -168,7 +173,7 @@ class AnimalDetailViewModel(
                     bookmarks.remove(animal.desertionNo)
                     showMessage(messages.create(uiText(Res.string.bookmark_removed)))
                 } else {
-                    bookmarks.add(animal)
+                    bookmarks.add(animal, local.value.fetchedAt)
                     showMessage(messages.create(uiText(Res.string.bookmark_added)))
                 }
             } catch (e: CancellationException) {
@@ -195,7 +200,7 @@ class AnimalDetailViewModel(
             )
 
             CopyFeedback.FAILED -> showMessage(
-                messages.create(uiText(Res.string.external_open_failed))
+                messages.create(uiText(Res.string.copy_failed))
             )
         }
     }
@@ -205,7 +210,7 @@ class AnimalDetailViewModel(
         messages.linkCopied(feedback)?.let(::showMessage)
     }
 
-    /** 공유 결과(S3): 클립보드에 복사했으면 `share_copied`, 못 했으면 `external_open_failed`. 시트는 조용히. */
+    /** 공유 결과(S3): 클립보드에 복사했으면 `share_copied`, 못 했으면 `copy_failed`. 시트는 조용히. */
     fun onShareResult(result: ShareResult) {
         when (result) {
             ShareResult.SHEET_SHOWN -> Unit
@@ -213,7 +218,7 @@ class AnimalDetailViewModel(
             ShareResult.COPIED -> showMessage(messages.create(uiText(Res.string.share_copied)))
 
             ShareResult.FAILED -> showMessage(
-                messages.create(uiText(Res.string.external_open_failed))
+                messages.create(uiText(Res.string.copy_failed))
             )
         }
     }
@@ -232,9 +237,9 @@ class AnimalDetailViewModel(
         local.update { it.copy(message = message) }
     }
 
-    private suspend fun snapshot(): Animal? = try {
+    private suspend fun snapshot(): Bookmark? = try {
         bookmarks.getBookmarksStream().first()
-            .firstOrNull { it.animal.desertionNo == key.desertionNo }?.animal
+            .firstOrNull { it.animal.desertionNo == key.desertionNo }
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
@@ -246,7 +251,9 @@ class AnimalDetailViewModel(
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             if (showSnapshotFirst && local.value.animal == null) {
-                snapshot()?.let { snap -> local.update { it.copy(animal = snap) } }
+                snapshot()?.let { snap ->
+                    local.update { it.copy(animal = snap.animal, fetchedAt = snap.fetchedAt) }
+                }
             }
             local.update {
                 it.copy(isLoading = true, error = null, notFound = false, isRefreshFailed = false)
@@ -260,13 +267,23 @@ class AnimalDetailViewModel(
                     if (found != null && found.isEndedByDeath() && !showsDeath()) {
                         hide()
                     } else if (found != null) {
-                        local.update { it.copy(animal = found, isLoading = false, isStale = false) }
+                        local.update {
+                            it.copy(
+                                animal = found,
+                                fetchedAt = clock.now(),
+                                isLoading = false,
+                                isStale = false
+                            )
+                        }
                         refreshSnapshot(found)
                     } else {
-                        val shown = local.value.animal ?: snapshot()
+                        val saved = if (local.value.animal == null) snapshot() else null
+                        val shown = local.value.animal ?: saved?.animal
+                        val shownAt = local.value.fetchedAt ?: saved?.fetchedAt
                         local.update {
                             it.copy(
                                 animal = shown,
+                                fetchedAt = shownAt,
                                 isLoading = false,
                                 isStale = shown != null,
                                 notFound = shown == null
@@ -276,12 +293,15 @@ class AnimalDetailViewModel(
                 }
 
                 is ApiResult.Failure -> {
-                    val shown = local.value.animal ?: snapshot()
+                    val saved = if (local.value.animal == null) snapshot() else null
+                    val shown = local.value.animal ?: saved?.animal
+                    val shownAt = local.value.fetchedAt ?: saved?.fetchedAt
                     val error = result.error
                     local.update {
                         if (shown != null) {
                             it.copy(
                                 animal = shown,
+                                fetchedAt = shownAt,
                                 isLoading = false,
                                 isRefreshFailed = true,
                                 message = messages.create(

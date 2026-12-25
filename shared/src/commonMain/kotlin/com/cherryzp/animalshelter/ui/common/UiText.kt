@@ -6,7 +6,7 @@ import com.cherryzp.animalshelter.platform.CopyFeedback
 import com.cherryzp.animalshelter.resources.Res
 import com.cherryzp.animalshelter.resources.bookmark_save_blocked
 import com.cherryzp.animalshelter.resources.bookmark_save_failed
-import com.cherryzp.animalshelter.resources.external_open_failed
+import com.cherryzp.animalshelter.resources.copy_failed
 import com.cherryzp.animalshelter.resources.share_copied
 import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
@@ -89,7 +89,7 @@ class MessageIds {
 fun MessageIds.linkCopied(feedback: CopyFeedback): UiMessage? = when (feedback) {
     CopyFeedback.SHOWN_BY_SYSTEM -> null
     CopyFeedback.NEEDS_APP_MESSAGE -> create(uiText(Res.string.share_copied))
-    CopyFeedback.FAILED -> create(uiText(Res.string.external_open_failed))
+    CopyFeedback.FAILED -> create(uiText(Res.string.copy_failed))
 }
 
 /** 보여 준 안내([id])가 지금 안내와 같을 때만 지운다 — 뒤에 온 안내를 지우지 않게. */

@@ -133,8 +133,14 @@ class AnimalListViewModel(
         }
     }
 
-    /** 다시 시도: 마지막 동작이 다음 페이지면 그것, 아니면 새로고침(A11). */
+    /** 화면 안의 다시 시도: 보던 목록이 있고 이어 받을 것이 남았으면 보던 자리를 두고 다음 페이지, 아니면 새로고침(A11). */
     fun onRetry() {
+        val r = results.value
+        if (r.items.isNotEmpty() && r.canContinue()) loadMore() else onRefresh(byPull = false)
+    }
+
+    /** 스낵바의 다시 시도: 방금 실패한 동작을 다시 한다. */
+    private fun retryLastAction() {
         if (local.value.lastAction ==
             LastAction.LOAD_MORE
         ) {
@@ -143,6 +149,8 @@ class AnimalListViewModel(
             onRefresh(byPull = false)
         }
     }
+
+    private fun SearchResults.canContinue(): Boolean = sort == SortOrder.LATEST && hasMore
 
     /**
      * 끝에 가까워졌다(마지막에서 6번째가 보인다). 최신순·다음 있음·오류 없음·로딩 없음일 때만 다음 페이지 —
@@ -222,7 +230,7 @@ class AnimalListViewModel(
                     bookmarks.remove(desertionNo)
                     showMessage(messages.create(uiText(Res.string.bookmark_removed)))
                 } else if (animal != null) {
-                    bookmarks.add(animal)
+                    bookmarks.add(animal, results.value.fetchedAt)
                     showMessage(messages.create(uiText(Res.string.bookmark_added)))
                 }
             } catch (e: CancellationException) {
@@ -247,7 +255,7 @@ class AnimalListViewModel(
     /** 스낵바 버튼. 다시 시도는 여기서, 북마크 보기는 화면이 탐색한다. */
     fun onMessageAction(action: MessageAction, id: Long) {
         onMessageShown(id)
-        if (action == MessageAction.RETRY) onRetry()
+        if (action == MessageAction.RETRY) retryLastAction()
     }
 
     /** 공식 사이트를 열지 못했으면 안내. */
@@ -333,6 +341,7 @@ class AnimalListViewModel(
     ): AnimalListUiState {
         val error = r.error?.takeUnless { it is ApiError.TooManyResults }
         val hasItems = r.items.isNotEmpty()
+        val stoppedEarly = r.loading == LoadState.IDLE && r.canContinue()
         val waitingFirst = !hasItems &&
             (r.loading != LoadState.IDLE || (r.fetchedAt == null && r.error == null))
         // 누른 칩이 바로 바뀌어 보이게, 전환 중이면 목표 정렬로 적는다
@@ -365,11 +374,13 @@ class AnimalListViewModel(
 
                 r.loading == LoadState.MORE -> ListFooter.Loading
 
-                error != null && local.lastAction == LastAction.LOAD_MORE -> if (error.canRetry()) {
-                    ListFooter.Failed(uiText(Res.string.list_load_more_failed), canRetry = true)
-                } else {
-                    ListFooter.Failed(error.toUiText(config.isDebug), canRetry = false)
-                }
+                // 새로고침·정렬이 실패해도 자동 이어 받기는 멈춘다 — 끝에서 멈춘 까닭과 다시 시도를 보인다
+                error != null && (local.lastAction == LastAction.LOAD_MORE || stoppedEarly) ->
+                    if (error.canRetry()) {
+                        ListFooter.Failed(uiText(Res.string.list_load_more_failed), canRetry = true)
+                    } else {
+                        ListFooter.Failed(error.toUiText(config.isDebug), canRetry = false)
+                    }
 
                 !r.hasMore && r.loading == LoadState.IDLE && r.fetchedAt != null -> ListFooter.End
 

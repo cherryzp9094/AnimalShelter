@@ -47,7 +47,7 @@ val WindowInsets.Companion.bottomBar: WindowInsets
 
 /**
  * 하단 고정 바(상세 전화 바·필터 하단 바, 4a 공유 버튼도 여기): 바탕색 + 위 1dp 선, inset [WindowInsets.Companion.bottomBar],
- * 안쪽 여백 가로 16dp·세로 12dp(좁거나 낮은 창은 4dp), 버튼 사이 8dp. 버튼은 `Modifier.weight(1f).heightIn(min = BottomBarButtonHeight)`.
+ * 안쪽 여백 가로 16dp(좁으면 8dp)·세로 12dp(좁거나 낮은 창은 4dp), 버튼 사이 8dp. 버튼은 `Modifier.weight(1f).heightIn(min = BottomBarButtonHeight)`.
  * [content]의 `narrow`: 바가 [NarrowBarWidth]보다 좁다(200% 확대하거나 글자 크기를 키운 폰) — 버튼 글자가 들어가게 여백·글자를 줄인다.
  */
 @Composable
@@ -68,7 +68,10 @@ fun BottomBar(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = if (narrow) 4.dp else vertical)
+                    .padding(
+                        horizontal = if (narrow) 8.dp else 16.dp,
+                        vertical = if (narrow) 4.dp else vertical
+                    )
             ) { content(narrow) }
         }
     }

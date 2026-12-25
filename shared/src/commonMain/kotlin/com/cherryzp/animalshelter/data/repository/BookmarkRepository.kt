@@ -2,6 +2,7 @@ package com.cherryzp.animalshelter.data.repository
 
 import com.cherryzp.animalshelter.model.Animal
 import com.cherryzp.animalshelter.model.Bookmark
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -11,8 +12,11 @@ interface BookmarkRepository {
 
     fun isBookmarkedStream(desertionNo: String): Flow<Boolean>
 
-    /** 스냅샷을 저장한다. 이미 있으면 스냅샷만 바꾸고 순서·`savedAt`은 둔다. */
-    suspend fun add(animal: Animal)
+    /**
+     * 스냅샷을 저장한다. 이미 있으면 스냅샷만 바꾸고 순서·`savedAt`은 둔다. [fetchedAt]은 그 동물을 받은 시각
+     * (null이면 지금) — 옛 목록에서 담은 것을 방금 확인한 것처럼 보이지 않게 한다.
+     */
+    suspend fun add(animal: Animal, fetchedAt: Instant? = null)
 
     suspend fun remove(desertionNo: String)
 

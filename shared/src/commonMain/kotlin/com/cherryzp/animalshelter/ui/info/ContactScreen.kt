@@ -35,6 +35,7 @@ import com.cherryzp.animalshelter.resources.contact_service_body
 import com.cherryzp.animalshelter.resources.contact_service_title
 import com.cherryzp.animalshelter.resources.contact_shelter_body
 import com.cherryzp.animalshelter.resources.contact_shelter_title
+import com.cherryzp.animalshelter.resources.copy_failed
 import com.cherryzp.animalshelter.resources.external_open_failed
 import com.cherryzp.animalshelter.resources.title_contact
 import com.cherryzp.animalshelter.ui.common.BottomBarButtonHeight
@@ -102,7 +103,8 @@ fun ContactScreen(
                         CopyFeedback.NEEDS_APP_MESSAGE ->
                             message = messages.create(uiText(Res.string.contact_copied))
 
-                        CopyFeedback.FAILED -> report(opened = false)
+                        CopyFeedback.FAILED ->
+                            message = messages.create(uiText(Res.string.copy_failed))
                     }
                 }
             )
@@ -157,7 +159,7 @@ private fun MailSection(
                 ) { Text(stringResource(Res.string.action_write_mail)) }
                 SoftButton(
                     text = stringResource(Res.string.action_copy_mail),
-                    onClick = { onCopied(ExternalActions.copyText(email)) }
+                    onClick = { ExternalActions.copyText(email, onCopied) }
                 )
             }
         }

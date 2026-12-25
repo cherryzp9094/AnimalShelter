@@ -336,6 +336,38 @@ class AnimalListViewModelTest {
     }
 
     @Test
+    fun `보던 목록에서 새로고침이 실패하면 끝 행이 알리고 다시 시도는 이어 받는다`() = runVmTest {
+        val env = Env(initial = loaded())
+        subscribe(env)
+
+        env.vm.onRefresh(byPull = true)
+        advanceUntilIdle()
+        env.animals.results.value = loaded().copy(error = ApiError.Network, errorId = 1)
+        advanceUntilIdle()
+        assertEquals(
+            ListFooter.Failed(uiText(Res.string.list_load_more_failed), canRetry = true),
+            env.state.footer
+        )
+
+        env.vm.onRetry()
+        advanceUntilIdle()
+        assertEquals(1, env.animals.loadMoreCalls)
+        assertEquals(1, env.animals.refreshCalls)
+    }
+
+    @Test
+    fun `북마크에 담으면 목록을 받은 시각을 적는다`() = runVmTest {
+        val bookmarks = FakeBookmarkRepository()
+        val env = Env(initial = loaded(), bookmarks = bookmarks)
+        subscribe(env)
+
+        env.vm.onToggleBookmark(testAnimals(3).first().desertionNo)
+        advanceUntilIdle()
+
+        assertEquals(fetched, bookmarks.bookmarks.value.single().fetchedAt)
+    }
+
+    @Test
     fun `5000건 초과는 sort_too_many 안내만(동작 없음)`() = runVmTest {
         val env = Env(initial = loaded())
         subscribe(env)
@@ -376,7 +408,7 @@ class AnimalListViewModelTest {
     @Test
     fun `북마크 쓰기 실패는 안내`() = runVmTest {
         val failing = object : BookmarkRepository by FakeBookmarkRepository() {
-            override suspend fun add(animal: Animal) = error("쓰기 실패")
+            override suspend fun add(animal: Animal, fetchedAt: Instant?) = error("쓰기 실패")
         }
         val env = Env(initial = loaded(), bookmarks = failing)
         subscribe(env)
@@ -390,7 +422,7 @@ class AnimalListViewModelTest {
     @Test
     fun `브라우저에서 북마크 쓰기 실패는 까닭과 그 공고의 링크`() = runVmTest {
         val failing = object : BookmarkRepository by FakeBookmarkRepository() {
-            override suspend fun add(animal: Animal) = error("쓰기 실패")
+            override suspend fun add(animal: Animal, fetchedAt: Instant?) = error("쓰기 실패")
         }
         val config = AppConfig(
             endpoint = ApiEndpoint.Fixture,

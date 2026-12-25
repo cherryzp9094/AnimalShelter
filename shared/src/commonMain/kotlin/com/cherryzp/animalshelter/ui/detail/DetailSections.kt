@@ -288,12 +288,12 @@ fun DetailSectionsBody(detail: AnimalDetailUi, showTraits: Boolean, onOpenContac
 @Composable
 fun SourceText(modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
+        WordText(
             text = stringResource(Res.string.about_data_source),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Text(
+        WordText(
             text = stringResource(Res.string.disclaimer),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant

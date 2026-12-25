@@ -34,16 +34,26 @@ internal class DefaultBookmarkRepository(
     override fun isBookmarkedStream(desertionNo: String): Flow<Boolean> =
         store.data.map { desertionNo in it.entries }.distinctUntilChanged()
 
-    override suspend fun add(animal: Animal) {
-        val now = clock.now().toEpochMilliseconds()
+    override suspend fun add(animal: Animal, fetchedAt: Instant?) {
+        val now = clock.now()
+        val fetched = fetchedAt ?: now
         store.update { data ->
             val no = animal.desertionNo
             val existing = data.entries[no]
             if (existing != null) {
-                data.withSnapshot(existing, animal)
+                data.withSnapshot(existing, animal, fetched)
             } else {
                 BookmarkData(
-                    entries = data.entries + (no to StoredBookmark(animal, now, now)),
+                    entries =
+                        data.entries +
+                            (
+                                no to
+                                    StoredBookmark(
+                                        animal,
+                                        now.toEpochMilliseconds(),
+                                        fetched.toEpochMilliseconds()
+                                    )
+                                ),
                     order = listOf(no) + data.order.filter { it != no }
                 )
             }
@@ -79,7 +89,7 @@ internal class DefaultBookmarkRepository(
     override suspend fun updateSnapshot(animal: Animal) {
         store.update { data ->
             val existing = data.entries[animal.desertionNo] ?: return@update data
-            data.withSnapshot(existing, animal)
+            data.withSnapshot(existing, animal, clock.now())
         }
     }
 
@@ -91,7 +101,11 @@ internal class DefaultBookmarkRepository(
     }
 
     /** 스냅샷만 바꾼다(`savedAt`·순서 유지, 새 스냅샷에 `happenDate`가 없으면 옛 값). */
-    private fun BookmarkData.withSnapshot(existing: StoredBookmark, animal: Animal): BookmarkData {
+    private fun BookmarkData.withSnapshot(
+        existing: StoredBookmark,
+        animal: Animal,
+        fetchedAt: Instant,
+    ): BookmarkData {
         val merged = if (animal.happenDate == null) {
             animal.copy(happenDate = existing.animal.happenDate)
         } else {
@@ -99,7 +113,7 @@ internal class DefaultBookmarkRepository(
         }
         val updated = existing.copy(
             animal = merged,
-            fetchedAtMillis = clock.now().toEpochMilliseconds()
+            fetchedAtMillis = fetchedAt.toEpochMilliseconds()
         )
         return copy(entries = entries + (animal.desertionNo to updated))
     }

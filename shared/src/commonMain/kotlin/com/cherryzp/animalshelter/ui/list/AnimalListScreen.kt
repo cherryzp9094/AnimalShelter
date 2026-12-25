@@ -112,7 +112,7 @@ fun AnimalListScreen(
             val link = state.message?.link
             viewModel.onMessageAction(action, id)
             if (action == MessageAction.COPY_LINK && link != null) {
-                viewModel.onLinkCopied(ExternalActions.copyText(link))
+                ExternalActions.copyText(link, viewModel::onLinkCopied)
             }
         },
         onOpenOfficialSite = {

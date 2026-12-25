@@ -27,6 +27,7 @@ import com.cherryzp.animalshelter.resources.bookmark_added
 import com.cherryzp.animalshelter.resources.bookmark_removed
 import com.cherryzp.animalshelter.resources.bookmark_save_failed
 import com.cherryzp.animalshelter.resources.closed_unknown
+import com.cherryzp.animalshelter.resources.copy_failed
 import com.cherryzp.animalshelter.resources.date_full
 import com.cherryzp.animalshelter.resources.date_month_day
 import com.cherryzp.animalshelter.resources.date_range
@@ -51,6 +52,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
@@ -237,7 +239,8 @@ class AnimalDetailViewModelTest {
     fun `북마크 쓰기가 실패하면 저장 실패 안내`() = runVmTest {
         val fake = FakeBookmarkRepository()
         val failing = object : BookmarkRepository by fake {
-            override suspend fun add(animal: Animal) = throw IllegalStateException("disk")
+            override suspend fun add(animal: Animal, fetchedAt: Instant?) =
+                throw IllegalStateException("disk")
         }
         val env = start(Env(results = SearchResults(items = listOf(animal)), bookmarks = failing))
 
@@ -249,6 +252,28 @@ class AnimalDetailViewModelTest {
             UiMessage(uiText(Res.string.bookmark_save_failed)),
             env.state.message.content()
         )
+    }
+
+    @Test
+    fun `조회가 실패해 옛 스냅샷을 보일 때 다시 담아도 받은 시각은 옛 시각`() = runVmTest {
+        val bookmarks = FakeBookmarkRepository().apply { seed(animal) }
+        val old = bookmarks.bookmarks.value.single().fetchedAt - 5.days
+        bookmarks.bookmarks.value = bookmarks.bookmarks.value.map { it.copy(fetchedAt = old) }
+        val env = start(
+            Env(
+                key = AnimalDetailKey(no, "20261103", fromBookmarks = true),
+                bookmarkFake = bookmarks
+            ) {
+                animalResult = { ApiResult.Failure(ApiError.Network) }
+            }
+        )
+
+        env.vm.onToggleBookmark()
+        advanceUntilIdle()
+        env.vm.onToggleBookmark()
+        advanceUntilIdle()
+
+        assertEquals(old, bookmarks.bookmarks.value.single().fetchedAt)
     }
 
     @Test
@@ -371,7 +396,7 @@ class AnimalDetailViewModelTest {
     }
 
     @Test
-    fun `공유 결과 — 복사면 안내, 실패면 열 앱 없음, 시트는 조용히`() = runVmTest {
+    fun `공유 결과 — 복사면 안내, 실패면 복사 실패, 시트는 조용히`() = runVmTest {
         val env = start(Env(results = SearchResults(items = listOf(animal))))
 
         env.vm.onShareResult(ShareResult.SHEET_SHOWN)
@@ -383,7 +408,7 @@ class AnimalDetailViewModelTest {
         env.vm.onShareResult(ShareResult.FAILED)
         advanceUntilIdle()
         assertEquals(
-            UiMessage(uiText(Res.string.external_open_failed)),
+            UiMessage(uiText(Res.string.copy_failed)),
             env.state.message.content()
         )
     }

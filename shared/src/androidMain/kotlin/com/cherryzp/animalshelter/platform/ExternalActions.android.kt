@@ -29,7 +29,9 @@ actual object ExternalActions {
         Intent(Intent.ACTION_VIEW, Uri.parse("geo:$lat,$lng?q=$lat,$lng(${Uri.encode(label)})"))
     )
 
-    actual fun copyText(text: String): CopyFeedback {
+    actual fun copyText(text: String, onResult: (CopyFeedback) -> Unit) = onResult(copy(text))
+
+    private fun copy(text: String): CopyFeedback {
         val clipboard = context.getSystemService(ClipboardManager::class.java)
             ?: return CopyFeedback.FAILED
         return try {
@@ -45,16 +47,13 @@ actual object ExternalActions {
         }
     }
 
-    actual fun share(title: String, text: String, url: String): ShareResult {
+    actual fun share(title: String, text: String, url: String, onResult: (ShareResult) -> Unit) {
         val send = Intent(Intent.ACTION_SEND)
             .setType("text/plain")
             .putExtra(Intent.EXTRA_TEXT, "$text\n$url")
             .putExtra(Intent.EXTRA_TITLE, title)
-        return if (start(Intent.createChooser(send, null))) {
-            ShareResult.SHEET_SHOWN
-        } else {
-            ShareResult.FAILED
-        }
+        val shown = start(Intent.createChooser(send, null))
+        onResult(if (shown) ShareResult.SHEET_SHOWN else ShareResult.FAILED)
     }
 
     private fun start(intent: Intent): Boolean = try {
