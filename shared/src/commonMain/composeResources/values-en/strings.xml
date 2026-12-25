@@ -194,6 +194,7 @@
     <string name="action_copy_address">Copy address</string>
     <string name="external_open_failed">No app can open this.</string>
     <string name="title_photos">Photos</string>
+    <string name="title_detail">Notice details</string>
     <string name="photo_counter">%1$d / %2$d</string>
     <string name="photo_a11y">Photo %1$d of %2$d: %3$s</string>
     <string name="action_call">Call</string>

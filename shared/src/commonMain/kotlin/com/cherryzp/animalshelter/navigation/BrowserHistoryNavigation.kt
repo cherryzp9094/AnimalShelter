@@ -28,6 +28,9 @@ interface BrowserHistory {
     /** `popstate`를 듣는다(인자: 그 기록의 `state` 또는 null, `location.hash`). 돌려준 함수를 부르면 그만 듣는다. */
     fun listenPopState(listener: (state: String?, hash: String) -> Unit): () -> Unit
 
+    /** 탭 제목(`document.title`). */
+    fun setTitle(title: String)
+
     /** [block]을 다음 차례에 부른다(`setTimeout(…, 0)` — popstate 처리 안에서 기록을 바로 고치지 않으려고). */
     fun nextTurn(block: () -> Unit)
 }
@@ -57,6 +60,8 @@ class BrowserHistoryNavigation(private val history: BrowserHistory) : Navigation
             }
             onDispose { stop() }
         }
+        val title = documentTitle(backStack.lastOrNull())
+        LaunchedEffect(title) { history.setTitle(title) }
         LaunchedEffect(backStack) {
             snapshotFlow { backStack.toList() }.collect { stack ->
                 sync.onAppChanged(stack)?.let(::execute)

@@ -26,7 +26,7 @@ fun BookmarkToggleButton(bookmarked: Boolean, onClick: () -> Unit, modifier: Mod
             bounce.play()
             onClick()
         },
-        modifier = modifier
+        modifier = modifier.innerFocusRing()
     ) {
         Icon(
             modifier = Modifier.bounce(bounce),

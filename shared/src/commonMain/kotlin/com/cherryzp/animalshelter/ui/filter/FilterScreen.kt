@@ -2,7 +2,11 @@ package com.cherryzp.animalshelter.ui.filter
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,13 +16,16 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -89,7 +97,11 @@ import com.cherryzp.animalshelter.resources.title_filter
 import com.cherryzp.animalshelter.ui.common.BottomBar
 import com.cherryzp.animalshelter.ui.common.BottomBarButtonHeight
 import com.cherryzp.animalshelter.ui.common.QuickDate
+import com.cherryzp.animalshelter.ui.common.RowFocusCorner
 import com.cherryzp.animalshelter.ui.common.TestTags
+import com.cherryzp.animalshelter.ui.common.choiceState
+import com.cherryzp.animalshelter.ui.common.innerFocusRing
+import com.cherryzp.animalshelter.ui.common.outerFocusRing
 import com.cherryzp.animalshelter.ui.theme.AnimalShelterTheme
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.StringResource
@@ -169,7 +181,7 @@ fun FilterScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBack, modifier = Modifier.innerFocusRing()) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(Res.string.action_back)
@@ -371,6 +383,7 @@ private fun CheckRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
+            .innerFocusRing(RowFocusCorner)
             .toggleable(
                 value = checked,
                 enabled = enabled,
@@ -395,9 +408,54 @@ private fun CheckRow(
 /** M3 비활성 글자의 불투명도. */
 private const val DISABLED_CONTENT_ALPHA = 0.38f
 
-/** 하나만 고르는 세그먼트 버튼 줄(M3가 라디오 역할·`selectableGroup`을 준다). */
+/** 이보다 좁으면(200% 확대한 폰 폭 195dp) 세그먼트 네 칸의 글자가 두 글자도 못 들어가 칩으로 줄바꿈한다. */
+private val SegmentsMinWidth = 280.dp
+
+/** 하나만 고르는 줄. 자리가 되면 세그먼트, 좁으면([SegmentsMinWidth]) 칩 줄바꿈. */
 @Composable
 private fun <T> ChoiceRow(
+    tag: String,
+    options: List<Pair<T, StringResource>>,
+    selected: T,
+    onSelected: (T) -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth < SegmentsMinWidth) {
+            ChoiceChips(tag, options, selected, onSelected)
+        } else {
+            ChoiceSegments(tag, options, selected, onSelected)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun <T> ChoiceChips(
+    tag: String,
+    options: List<Pair<T, StringResource>>,
+    selected: T,
+    onSelected: (T) -> Unit,
+) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.selectableGroup()
+    ) {
+        options.forEach { (value, label) ->
+            FilterChip(
+                selected = value == selected,
+                onClick = { onSelected(value) },
+                label = { Text(stringResource(label)) },
+                modifier = Modifier.outerFocusRing(8.dp).choiceState(value == selected)
+                    .semantics { role = Role.RadioButton }
+                    .testTag(TestTags.choice(tag, value))
+            )
+        }
+    }
+}
+
+/** 세그먼트 버튼 줄(M3가 라디오 역할·`selectableGroup`을 준다). */
+@Composable
+private fun <T> ChoiceSegments(
     tag: String,
     options: List<Pair<T, StringResource>>,
     selected: T,
@@ -409,7 +467,8 @@ private fun <T> ChoiceRow(
                 selected = value == selected,
                 onClick = { onSelected(value) },
                 shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                modifier = Modifier.testTag(TestTags.choice(tag, value)),
+                modifier = Modifier.innerFocusRing(RowFocusCorner)
+                    .choiceState(value == selected).testTag(TestTags.choice(tag, value)),
                 label = {
                     // 2줄까지(영어 "Unknown"·큰 글자에서 잘리지 않게, C2⑦) — 줄 높이는 같게 늘어난다
                     Text(stringResource(label), maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -425,17 +484,24 @@ private fun <T> ChoiceRow(
  */
 @Composable
 private fun FilterBottomBar(canApply: Boolean, onReset: () -> Unit, onApply: () -> Unit) {
-    BottomBar {
+    BottomBar { narrow ->
+        val padding = if (narrow) {
+            PaddingValues(horizontal = 8.dp)
+        } else {
+            ButtonDefaults.ContentPadding
+        }
         OutlinedButton(
             onClick = onReset,
-            modifier = Modifier.weight(1f).heightIn(min = BottomBarButtonHeight)
+            contentPadding = padding,
+            modifier = Modifier.outerFocusRing().weight(1f).heightIn(min = BottomBarButtonHeight)
         ) {
             Text(stringResource(Res.string.filter_reset))
         }
         Button(
             onClick = onApply,
+            contentPadding = padding,
             enabled = canApply,
-            modifier = Modifier.weight(1f).heightIn(min = BottomBarButtonHeight)
+            modifier = Modifier.outerFocusRing().weight(1f).heightIn(min = BottomBarButtonHeight)
                 .testTag(TestTags.FILTER_APPLY)
         ) {
             Text(stringResource(Res.string.filter_apply))

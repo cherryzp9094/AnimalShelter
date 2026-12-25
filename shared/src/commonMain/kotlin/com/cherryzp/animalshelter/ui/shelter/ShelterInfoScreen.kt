@@ -69,7 +69,10 @@ import com.cherryzp.animalshelter.resources.title_shelter
 import com.cherryzp.animalshelter.ui.common.CenteredLoading
 import com.cherryzp.animalshelter.ui.common.MessageSnackbarEffect
 import com.cherryzp.animalshelter.ui.common.PART_SEPARATOR
+import com.cherryzp.animalshelter.ui.common.RowFocusCorner
 import com.cherryzp.animalshelter.ui.common.copyOnLongPress
+import com.cherryzp.animalshelter.ui.common.innerFocusRing
+import com.cherryzp.animalshelter.ui.common.outerFocusRing
 import com.cherryzp.animalshelter.ui.common.resolve
 import com.cherryzp.animalshelter.ui.common.uiText
 import com.cherryzp.animalshelter.ui.detail.DetailRowView
@@ -154,7 +157,7 @@ fun ShelterInfoScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBack, modifier = Modifier.innerFocusRing()) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(Res.string.action_back)
@@ -212,7 +215,7 @@ private fun ShelterBody(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 NoticeBanner(error.resolve())
                 if (state.canRetry) {
-                    OutlinedButton(onClick = onRetry) {
+                    OutlinedButton(onClick = onRetry, modifier = Modifier.outerFocusRing()) {
                         Text(stringResource(Res.string.action_retry))
                     }
                 }
@@ -260,7 +263,10 @@ private fun ShelterBody(
         }
         if (info != null && info.facilities.isNotEmpty()) FacilitiesSection(info.facilities)
         // 전화(FilledTonal)보다 약하게 — 이 화면에서 가장 강한 행동은 전화다(R3)
-        OutlinedButton(onClick = onShowNotices, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(
+            onClick = onShowNotices,
+            modifier = Modifier.outerFocusRing().fillMaxWidth()
+        ) {
             Text(stringResource(Res.string.action_shelter_notices))
         }
         if (info != null) DatesSection(info)
@@ -297,6 +303,7 @@ private fun ContactSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
+                    .innerFocusRing(RowFocusCorner)
                     .clickable(onClickLabel = callLabel) { onDial(it) }
             ) {
                 Text(
@@ -329,12 +336,16 @@ private fun ContactSection(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 tel?.let {
-                    FilledTonalButton(onClick = { onDial(it) }) {
+                    FilledTonalButton(onClick = {
+                        onDial(it)
+                    }, modifier = Modifier.outerFocusRing()) {
                         Text(stringResource(Res.string.action_call))
                     }
                 }
                 map?.let {
-                    OutlinedButton(onClick = { onOpenMap(it) }) {
+                    OutlinedButton(onClick = {
+                        onOpenMap(it)
+                    }, modifier = Modifier.outerFocusRing()) {
                         Text(stringResource(Res.string.action_open_map))
                     }
                 }
@@ -353,6 +364,7 @@ private fun FacilitiesSection(lines: List<List<com.cherryzp.animalshelter.ui.com
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
+                .innerFocusRing(RowFocusCorner)
                 .clickable(role = Role.Button) { expanded = !expanded }
                 .semantics {
                     // 펼침·접힘을 동작으로 알린다(스크린 리더가 상태를 읽는다)

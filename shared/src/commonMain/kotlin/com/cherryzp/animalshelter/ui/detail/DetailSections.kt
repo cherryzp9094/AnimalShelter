@@ -48,10 +48,13 @@ import com.cherryzp.animalshelter.resources.section_shelter
 import com.cherryzp.animalshelter.resources.section_source
 import com.cherryzp.animalshelter.resources.section_traits
 import com.cherryzp.animalshelter.ui.common.PART_SEPARATOR
+import com.cherryzp.animalshelter.ui.common.RowFocusCorner
 import com.cherryzp.animalshelter.ui.common.StatusBadge
 import com.cherryzp.animalshelter.ui.common.TestTags
 import com.cherryzp.animalshelter.ui.common.UiText
 import com.cherryzp.animalshelter.ui.common.copyOnLongPress
+import com.cherryzp.animalshelter.ui.common.innerFocusRing
+import com.cherryzp.animalshelter.ui.common.outerFocusRing
 import com.cherryzp.animalshelter.ui.common.rememberImageModel
 import com.cherryzp.animalshelter.ui.common.resolve
 import com.cherryzp.animalshelter.ui.common.statusMessage
@@ -308,6 +311,7 @@ private fun ShelterCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
+                        .innerFocusRing(RowFocusCorner)
                         .clickable(onClickLabel = callLabel) { onDial(tel) }
                 ) {
                     Text(
@@ -339,12 +343,15 @@ private fun ShelterCard(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     if (hasMap) {
-                        OutlinedButton(onClick = onOpenMap) {
+                        OutlinedButton(onClick = onOpenMap, modifier = Modifier.outerFocusRing()) {
                             Text(stringResource(Res.string.action_open_map))
                         }
                     }
                     if (shelter.regNo != null) {
-                        OutlinedButton(onClick = onOpenShelter) {
+                        OutlinedButton(
+                            onClick = onOpenShelter,
+                            modifier = Modifier.outerFocusRing()
+                        ) {
                             Text(stringResource(Res.string.action_shelter_info))
                         }
                     }

@@ -1,6 +1,7 @@
 package com.cherryzp.animalshelter.ui.common
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -18,6 +19,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
+/** 이보다 좁은 바는 좁은 배치. */
+private val NarrowBarWidth = 280.dp
+
 /** 하단 고정 바(상세 전화·필터 초기화/검색하기)의 버튼 최소 높이 — 06 6절 48dp(M3 기본 40dp, 3d 점검 A4). */
 val BottomBarButtonHeight = 48.dp
 
@@ -34,20 +38,25 @@ val WindowInsets.Companion.bottomBar: WindowInsets
 /**
  * 하단 고정 바(상세 전화 바·필터 하단 바, 4a 공유 버튼도 여기): `surfaceContainer`, inset [WindowInsets.Companion.bottomBar],
  * 안쪽 여백 가로 16dp·세로 12dp, 버튼 사이 8dp. 버튼은 `Modifier.weight(1f).heightIn(min = BottomBarButtonHeight)`.
+ * [content]의 `narrow`: 바가 [NarrowBarWidth]보다 좁다(200% 확대한 폰) — 버튼 글자가 들어가게 여백·글자를 줄인다.
  */
 @Composable
-fun BottomBar(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+fun BottomBar(
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.(narrow: Boolean) -> Unit,
+) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = modifier.fillMaxWidth()
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.bottomBar)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            content = content
-        )
+        BoxWithConstraints(Modifier.windowInsetsPadding(WindowInsets.bottomBar)) {
+            val narrow = maxWidth < NarrowBarWidth
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = if (narrow) 4.dp else 12.dp)
+            ) { content(narrow) }
+        }
     }
 }

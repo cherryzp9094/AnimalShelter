@@ -91,8 +91,14 @@ fun FullScreenMessage(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.statusMessage()
             )
-            primaryLabel?.let { Button(onClick = onPrimary) { Text(it) } }
-            secondaryLabel?.let { OutlinedButton(onClick = onSecondary) { Text(it) } }
+            primaryLabel?.let {
+                Button(onClick = onPrimary, modifier = Modifier.outerFocusRing()) { Text(it) }
+            }
+            secondaryLabel?.let {
+                OutlinedButton(onClick = onSecondary, modifier = Modifier.outerFocusRing()) {
+                    Text(it)
+                }
+            }
         }
     }
 }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -86,6 +88,8 @@ import com.cherryzp.animalshelter.ui.common.MessageAction
 import com.cherryzp.animalshelter.ui.common.MessageSnackbarEffect
 import com.cherryzp.animalshelter.ui.common.PART_SEPARATOR
 import com.cherryzp.animalshelter.ui.common.TestTags
+import com.cherryzp.animalshelter.ui.common.innerFocusRing
+import com.cherryzp.animalshelter.ui.common.outerFocusRing
 import com.cherryzp.animalshelter.ui.common.progressName
 import com.cherryzp.animalshelter.ui.common.rememberPanePagerState
 import com.cherryzp.animalshelter.ui.common.resolve
@@ -248,7 +252,7 @@ fun AnimalDetailScreen(
                 },
                 navigationIcon = {
                     if (showBack) {
-                        IconButton(onClick = onBack) {
+                        IconButton(onClick = onBack, modifier = Modifier.innerFocusRing()) {
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(Res.string.action_back)
@@ -345,11 +349,21 @@ private class NameLineTracker {
  */
 @Composable
 private fun DetailBottomBar(onDial: (() -> Unit)?, onShare: (() -> Unit)?) {
-    BottomBar {
+    BottomBar { narrow ->
+        // 좁으면 공유는 아이콘만 — 전화 글자가 한 줄에 들어가게(200% 확대, A11Y-05)
+        val iconOnlyShare = narrow && onDial != null
+        val padding = if (narrow) {
+            PaddingValues(horizontal = 8.dp)
+        } else {
+            ButtonDefaults.ContentPadding
+        }
         if (onDial != null) {
             Button(
                 onClick = onDial,
-                modifier = Modifier.weight(1f).heightIn(min = BottomBarButtonHeight)
+                contentPadding = padding,
+                modifier = Modifier.outerFocusRing().weight(
+                    1f
+                ).heightIn(min = BottomBarButtonHeight)
             ) {
                 Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(
@@ -362,15 +376,18 @@ private fun DetailBottomBar(onDial: (() -> Unit)?, onShare: (() -> Unit)?) {
             val width = if (onDial == null) Modifier.weight(1f) else Modifier
             OutlinedButton(
                 onClick = onShare,
-                modifier = width
+                contentPadding = padding,
+                modifier = width.outerFocusRing()
                     .heightIn(min = BottomBarButtonHeight)
                     .testTag(TestTags.DETAIL_SHARE)
             ) {
-                Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text(
-                    text = stringResource(Res.string.action_share),
-                    modifier = Modifier.padding(start = 8.dp)
+                val label = stringResource(Res.string.action_share)
+                Icon(
+                    Icons.Filled.Share,
+                    contentDescription = label.takeIf { iconOnlyShare },
+                    modifier = Modifier.size(18.dp)
                 )
+                if (!iconOnlyShare) Text(text = label, modifier = Modifier.padding(start = 8.dp))
             }
         }
     }

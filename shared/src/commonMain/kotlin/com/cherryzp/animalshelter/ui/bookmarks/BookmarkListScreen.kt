@@ -44,6 +44,7 @@ import com.cherryzp.animalshelter.ui.common.FullScreenMessage
 import com.cherryzp.animalshelter.ui.common.MessageAction
 import com.cherryzp.animalshelter.ui.common.MessageSnackbarEffect
 import com.cherryzp.animalshelter.ui.common.TestTags
+import com.cherryzp.animalshelter.ui.common.innerFocusRing
 import com.cherryzp.animalshelter.ui.common.listTopBarScrollBehavior
 import com.cherryzp.animalshelter.ui.common.rememberPaneLazyGridState
 import com.cherryzp.animalshelter.ui.preview.PreviewData
@@ -128,7 +129,7 @@ fun BookmarkListScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBack, modifier = Modifier.innerFocusRing()) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(Res.string.action_back)
@@ -148,7 +149,7 @@ fun BookmarkListScreen(
                     } else {
                         Res.string.action_layout_grid
                     }
-                    IconButton(onClick = onToggleLayout) {
+                    IconButton(onClick = onToggleLayout, modifier = Modifier.innerFocusRing()) {
                         Icon(painterResource(icon), contentDescription = stringResource(label))
                     }
                 },

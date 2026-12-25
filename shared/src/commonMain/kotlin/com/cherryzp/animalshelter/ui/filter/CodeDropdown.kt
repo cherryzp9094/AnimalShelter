@@ -28,6 +28,9 @@ import com.cherryzp.animalshelter.resources.action_retry
 import com.cherryzp.animalshelter.resources.choice_all
 import com.cherryzp.animalshelter.resources.filter_codes_error
 import com.cherryzp.animalshelter.resources.filter_codes_stale
+import com.cherryzp.animalshelter.ui.common.RowFocusCorner
+import com.cherryzp.animalshelter.ui.common.innerFocusRing
+import com.cherryzp.animalshelter.ui.common.outerFocusRing
 import com.cherryzp.animalshelter.ui.common.progressName
 import com.cherryzp.animalshelter.ui.common.statusMessage
 import org.jetbrains.compose.resources.stringResource
@@ -116,7 +119,7 @@ fun <T> CodeDropdown(
                                 stringResource(Res.string.filter_codes_error),
                                 modifier = Modifier.weight(1f).statusMessage()
                             )
-                            TextButton(onClick = onRetry) {
+                            TextButton(onClick = onRetry, modifier = Modifier.outerFocusRing()) {
                                 Text(stringResource(Res.string.action_retry))
                             }
                         }
@@ -158,28 +161,37 @@ fun <T> CodeDropdown(
                         )
                     },
                     onClick = {},
-                    enabled = false
+                    enabled = false,
+                    modifier = Modifier.innerFocusRing(RowFocusCorner)
                 )
 
                 shown == null -> {
                     DropdownMenuItem(
                         text = { Text(stringResource(Res.string.filter_codes_error)) },
                         onClick = {},
-                        enabled = false
+                        enabled = false,
+                        modifier = Modifier.innerFocusRing(RowFocusCorner)
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(Res.string.action_retry)) },
                         onClick = {
                             expanded = false
                             onRetry()
-                        }
+                        },
+                        modifier = Modifier.innerFocusRing(RowFocusCorner)
                     )
                 }
 
                 else -> {
-                    DropdownMenuItem(text = { Text(allLabel) }, onClick = { pick(null) })
+                    DropdownMenuItem(text = {
+                        Text(allLabel)
+                    }, onClick = { pick(null) }, modifier = Modifier.innerFocusRing(RowFocusCorner))
                     shown.forEach { item ->
-                        DropdownMenuItem(text = { Text(itemName(item)) }, onClick = { pick(item) })
+                        DropdownMenuItem(text = {
+                            Text(itemName(item))
+                        }, onClick = {
+                            pick(item)
+                        }, modifier = Modifier.innerFocusRing(RowFocusCorner))
                     }
                 }
             }

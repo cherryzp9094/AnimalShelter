@@ -3,6 +3,7 @@ package com.cherryzp.animalshelter.ui.filter
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -32,6 +33,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.cherryzp.animalshelter.resources.Res
@@ -47,6 +51,9 @@ import com.cherryzp.animalshelter.resources.filter_date_hint
 import com.cherryzp.animalshelter.resources.filter_date_to
 import com.cherryzp.animalshelter.ui.common.QuickDate
 import com.cherryzp.animalshelter.ui.common.UiText
+import com.cherryzp.animalshelter.ui.common.choiceState
+import com.cherryzp.animalshelter.ui.common.innerFocusRing
+import com.cherryzp.animalshelter.ui.common.outerFocusRing
 import com.cherryzp.animalshelter.ui.common.resolve
 import com.cherryzp.animalshelter.ui.common.statusMessage
 import com.cherryzp.animalshelter.ui.theme.TABULAR_NUMBERS
@@ -65,6 +72,9 @@ fun LocalDate.toPickerMillis(): Long = atStartOfDayIn(TimeZone.UTC).toEpochMilli
 
 fun pickerMillisToDate(millis: Long): LocalDate =
     Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZone.UTC).date
+
+/** 날짜 두 칸을 나란히 두는 최소 폭 — 320dp 폰(본문 288dp)에서는 나란하다. */
+private val SideBySideMinWidth = 280.dp
 
 private enum class DateField { FROM, TO }
 
@@ -91,34 +101,60 @@ fun DateRangeFields(
             FilterChip(
                 selected = quickDate == QuickDate.LAST_7,
                 onClick = { onQuickDate(QuickDate.LAST_7) },
-                label = { Text(stringResource(Res.string.date_last_7)) }
+                label = { Text(stringResource(Res.string.date_last_7)) },
+                modifier = Modifier
+                    .outerFocusRing(8.dp)
+                    .choiceState(quickDate == QuickDate.LAST_7)
             )
             FilterChip(
                 selected = quickDate == QuickDate.LAST_30,
                 onClick = { onQuickDate(QuickDate.LAST_30) },
-                label = { Text(stringResource(Res.string.date_last_30)) }
+                label = { Text(stringResource(Res.string.date_last_30)) },
+                modifier = Modifier
+                    .outerFocusRing(8.dp)
+                    .choiceState(quickDate == QuickDate.LAST_30)
             )
             FilterChip(
                 selected = false,
                 onClick = { onQuickDate(null) },
-                label = { Text(stringResource(Res.string.date_clear)) }
+                label = { Text(stringResource(Res.string.date_clear)) },
+                // 고르는 칩이 아니라 누르는 단추다 — 화면 읽기에 "선택 안 됨"으로 읽히지 않게
+                modifier = Modifier
+                    .outerFocusRing(8.dp)
+                    .semantics { role = Role.Button }
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val fromField: @Composable (Modifier) -> Unit = {
             DateField(
                 label = stringResource(Res.string.filter_date_from),
                 date = from,
                 isError = error != null,
                 onClick = { picking = DateField.FROM },
-                modifier = Modifier.weight(1f)
+                modifier = it
             )
+        }
+        val toField: @Composable (Modifier) -> Unit = {
             DateField(
                 label = stringResource(Res.string.filter_date_to),
                 date = to,
                 isError = error != null,
                 onClick = { picking = DateField.TO },
-                modifier = Modifier.weight(1f)
+                modifier = it
             )
+        }
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // 좁으면(200% 확대한 폰) 위아래로 — 나란히 두면 이름표가 한 글자씩 꺾인다
+            if (maxWidth < SideBySideMinWidth) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    fromField(Modifier.fillMaxWidth())
+                    toField(Modifier.fillMaxWidth())
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    fromField(Modifier.weight(1f))
+                    toField(Modifier.weight(1f))
+                }
+            }
         }
         when {
             error != null -> Text(
@@ -179,12 +215,12 @@ private fun DateField(
         label = { Text(label) },
         textStyle = dateTextStyle(),
         trailingIcon = {
-            IconButton(onClick = onClick) {
+            IconButton(onClick = onClick, modifier = Modifier.innerFocusRing()) {
                 Icon(Icons.Filled.DateRange, contentDescription = label)
             }
         },
         interactionSource = interaction,
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
     )
 }
 
@@ -225,11 +261,14 @@ private fun DatePickerDialogFor(
                 onClick = {
                     state.selectedDateMillis?.let { onPicked(pickerMillisToDate(it)) }
                         ?: onDismiss()
-                }
+                },
+                modifier = Modifier.outerFocusRing()
             ) { Text(stringResource(Res.string.action_ok)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) }
+            TextButton(onClick = onDismiss, modifier = Modifier.outerFocusRing()) {
+                Text(stringResource(Res.string.action_cancel))
+            }
         }
     ) {
         DatePicker(

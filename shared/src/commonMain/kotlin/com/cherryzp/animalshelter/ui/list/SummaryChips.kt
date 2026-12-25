@@ -35,6 +35,7 @@ import com.cherryzp.animalshelter.ui.common.QuickDate
 import com.cherryzp.animalshelter.ui.common.TestTags
 import com.cherryzp.animalshelter.ui.common.UiText
 import com.cherryzp.animalshelter.ui.common.formatShortDate
+import com.cherryzp.animalshelter.ui.common.outerFocusRing
 import com.cherryzp.animalshelter.ui.common.quickDateOf
 import com.cherryzp.animalshelter.ui.common.resolve
 import com.cherryzp.animalshelter.ui.common.toUiText
@@ -151,7 +152,7 @@ fun SummaryChipRow(
             AssistChip(
                 onClick = { onChipClick(chip) },
                 label = { Text(chip.label.resolve()) },
-                modifier = Modifier.semantics {
+                modifier = Modifier.outerFocusRing(8.dp).semantics {
                     onClick(label = actionLabel) {
                         onChipClick(chip)
                         true

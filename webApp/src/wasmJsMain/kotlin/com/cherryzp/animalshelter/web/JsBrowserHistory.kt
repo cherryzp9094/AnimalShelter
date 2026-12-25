@@ -34,6 +34,9 @@ private external fun removePopStateListener(handler: JsAny)
 @JsFun("(callback) => { setTimeout(callback, 0); }")
 private external fun setTimeoutZero(callback: () -> Unit)
 
+@JsFun("(title) => { document.title = title; }")
+private external fun setDocumentTitle(title: String)
+
 /** [BrowserHistory]의 브라우저 구현(브리핑 W4 — `@JsFun`, `kotlinx-browser` 없음). */
 object JsBrowserHistory : BrowserHistory {
     override fun state(): String? = historyState().ifEmpty { null }
@@ -50,6 +53,8 @@ object JsBrowserHistory : BrowserHistory {
         val handler = addPopStateListener { state, hash -> listener(state.ifEmpty { null }, hash) }
         return { removePopStateListener(handler) }
     }
+
+    override fun setTitle(title: String) = setDocumentTitle(title)
 
     override fun nextTurn(block: () -> Unit) = setTimeoutZero(block)
 }

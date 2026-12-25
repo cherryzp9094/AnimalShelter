@@ -60,6 +60,9 @@ import com.cherryzp.animalshelter.resources.theme_dark
 import com.cherryzp.animalshelter.resources.theme_light
 import com.cherryzp.animalshelter.resources.theme_system
 import com.cherryzp.animalshelter.resources.title_settings
+import com.cherryzp.animalshelter.ui.common.RowFocusCorner
+import com.cherryzp.animalshelter.ui.common.choiceState
+import com.cherryzp.animalshelter.ui.common.innerFocusRing
 import com.cherryzp.animalshelter.ui.detail.SourceText
 import com.cherryzp.animalshelter.ui.theme.AnimalShelterTheme
 import org.jetbrains.compose.resources.stringResource
@@ -114,7 +117,7 @@ fun SettingsScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBack, modifier = Modifier.innerFocusRing()) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(Res.string.action_back)
@@ -234,6 +237,8 @@ private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
+            .innerFocusRing(RowFocusCorner)
+            .choiceState(selected)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 16.dp)
     ) {
@@ -254,6 +259,7 @@ private fun NavigationRow(label: String, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
+            .innerFocusRing(RowFocusCorner)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp)
     ) {

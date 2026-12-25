@@ -48,6 +48,14 @@ private external fun listenReducedMotion(callback: (Boolean) -> Unit)
 @JsFun("(callback) => window.addEventListener('languagechange', () => callback())")
 private external fun listenLanguageChange(callback: () -> Unit)
 
+// 문구는 영어와 한국어(기본) 둘이다 — 화면 낭독기가 맞는 목소리로 읽게 실제로 보이는 언어를 적는다(index.html은 ko)
+@OptIn(ExperimentalWasmJsInterop::class)
+@JsFun(
+    "() => { document.documentElement.lang = " +
+        "navigator.language.toLowerCase().startsWith('en') ? 'en' : 'ko'; }"
+)
+private external fun applyDocumentLanguage()
+
 /** 웹 진입점. 웹은 키 없이 중계 서버만 부른다(01-overview 7절). */
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalResourceApi::class)
 fun main() {
@@ -75,7 +83,11 @@ fun main() {
     val reducedMotion = mutableStateOf(prefersReducedMotion())
     listenReducedMotion { reducedMotion.value = it }
     val languageChanges = mutableIntStateOf(0)
-    listenLanguageChange { languageChanges.value++ }
+    applyDocumentLanguage()
+    listenLanguageChange {
+        applyDocumentLanguage()
+        languageChanges.value++
+    }
     ComposeViewport(viewportContainerId = "root") {
         // 글꼴 둘과 문구·아이콘을 받은 뒤 그린다 — 대체 글꼴이 먼저 보였다 바뀌지 않게(H2), 아직 못 읽은 문구·아이콘이
         // 빈칸으로 보이지 않게(웹 stringResource·painterResource는 비동기 — ResourcesPreload.kt). 모두 같이 받는다.

@@ -92,6 +92,7 @@ fun AnimalGrid(
     val heightCompact = !currentWindowAdaptiveInfoV2().windowSizeClass
         .isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
     val fontScale = LocalDensity.current.fontScale
+    val returnFocus = rememberReturnFocus()
     BoxWithConstraints(modifier = modifier) {
         val spec = gridSpecFor(maxWidth.value, fontScale, heightCompact, layout)
         val edge = spec.edgePaddingDp.dp
@@ -111,7 +112,11 @@ fun AnimalGrid(
                 AnimalCard(
                     ui = ui,
                     layout = layout,
-                    onClick = { onCardClick(ui) },
+                    onClick = {
+                        returnFocus.onOpened(ui.desertionNo)
+                        onCardClick(ui)
+                    },
+                    modifier = Modifier.returnFocus(returnFocus, ui.desertionNo),
                     onBookmarkClick = { onBookmarkClick(ui) },
                     selected = ui.desertionNo == selectedDesertionNo
                 )

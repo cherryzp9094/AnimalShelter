@@ -50,6 +50,8 @@ import com.cherryzp.animalshelter.resources.license_web_only
 import com.cherryzp.animalshelter.resources.licenses_intro
 import com.cherryzp.animalshelter.ui.common.PART_SEPARATOR
 import com.cherryzp.animalshelter.ui.common.TestTags
+import com.cherryzp.animalshelter.ui.common.innerFocusRing
+import com.cherryzp.animalshelter.ui.common.outerFocusRing
 import com.cherryzp.animalshelter.ui.common.progressName
 import com.cherryzp.animalshelter.ui.common.resolve
 import com.cherryzp.animalshelter.ui.theme.AnimalShelterTheme
@@ -86,7 +88,7 @@ fun LicensesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBack, modifier = Modifier.innerFocusRing()) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(Res.string.action_back)
@@ -142,7 +144,7 @@ private fun NoticeGroupSection(group: NoticeGroup) {
         val file = group.textFile ?: return@Column
         TextButton(
             onClick = { expanded = !expanded },
-            modifier = Modifier.padding(horizontal = 4.dp).heightIn(min = 48.dp)
+            modifier = Modifier.outerFocusRing().padding(horizontal = 4.dp).heightIn(min = 48.dp)
                 .testTag(TestTags.licenseToggle(group.key))
         ) {
             Text(

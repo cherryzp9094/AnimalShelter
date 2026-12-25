@@ -58,6 +58,7 @@ import com.cherryzp.animalshelter.ui.common.FullScreenMessage
 import com.cherryzp.animalshelter.ui.common.MessageAction
 import com.cherryzp.animalshelter.ui.common.MessageSnackbarEffect
 import com.cherryzp.animalshelter.ui.common.listTopBarScrollBehavior
+import com.cherryzp.animalshelter.ui.common.outerFocusRing
 import com.cherryzp.animalshelter.ui.common.pluralText
 import com.cherryzp.animalshelter.ui.common.progressName
 import com.cherryzp.animalshelter.ui.common.rememberPaneLazyGridState
@@ -328,7 +329,7 @@ private fun LazyGridScope.listFooter(
                         modifier = Modifier.statusMessage()
                     )
                     if (footer.canRetry) {
-                        TextButton(onClick = onRetry) {
+                        TextButton(onClick = onRetry, modifier = Modifier.outerFocusRing()) {
                             Text(stringResource(Res.string.action_retry))
                         }
                     }

@@ -41,6 +41,9 @@ import com.cherryzp.animalshelter.resources.title_photos
 import com.cherryzp.animalshelter.ui.common.AnimalImage
 import com.cherryzp.animalshelter.ui.common.LocalReducedMotion
 import com.cherryzp.animalshelter.ui.common.PhotoFrame
+import com.cherryzp.animalshelter.ui.common.innerFocusRing
+import com.cherryzp.animalshelter.ui.common.rememberReturnFocus
+import com.cherryzp.animalshelter.ui.common.returnFocus
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -74,6 +77,7 @@ fun PhotoPager(
                 )
                 return@Column
             }
+            val returnFocus = rememberReturnFocus()
             val openLabel = stringResource(Res.string.title_photos)
             HorizontalPager(
                 state = pagerState,
@@ -88,7 +92,12 @@ fun PhotoPager(
                     background = background,
                     modifier = Modifier
                         .fillMaxSize()
-                        .clickable(onClickLabel = openLabel) { onOpen(page) }
+                        .innerFocusRing(0.dp)
+                        .returnFocus(returnFocus, page.toString())
+                        .clickable(onClickLabel = openLabel) {
+                            returnFocus.onOpened(page.toString())
+                            onOpen(page)
+                        }
                         .semantics { contentDescription = description }
                 )
             }
@@ -136,7 +145,8 @@ private fun PagerControls(pagerState: PagerState, count: Int, modifier: Modifier
         IconButton(
             onClick = { goTo(current - 1) },
             enabled = current > 0,
-            colors = colors
+            colors = colors,
+            modifier = Modifier.innerFocusRing()
         ) {
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowLeft,
@@ -148,7 +158,8 @@ private fun PagerControls(pagerState: PagerState, count: Int, modifier: Modifier
         IconButton(
             onClick = { goTo(current + 1) },
             enabled = current < count - 1,
-            colors = colors
+            colors = colors,
+            modifier = Modifier.innerFocusRing()
         ) {
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,

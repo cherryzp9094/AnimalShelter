@@ -53,6 +53,8 @@ import com.cherryzp.animalshelter.resources.photo_a11y
 import com.cherryzp.animalshelter.resources.photo_counter
 import com.cherryzp.animalshelter.ui.common.DarkSystemBarsEffect
 import com.cherryzp.animalshelter.ui.common.LocalReducedMotion
+import com.cherryzp.animalshelter.ui.common.innerFocusRing
+import com.cherryzp.animalshelter.ui.common.outerFocusRing
 import com.cherryzp.animalshelter.ui.common.progressName
 import com.cherryzp.animalshelter.ui.common.resolve
 import com.cherryzp.animalshelter.ui.common.statusMessage
@@ -158,7 +160,7 @@ fun PhotoViewerScreen(
                         modifier = Modifier.statusMessage()
                     )
                     if (state.canRetry) {
-                        OutlinedButton(onClick = onRetry) {
+                        OutlinedButton(onClick = onRetry, modifier = Modifier.outerFocusRing()) {
                             Text(stringResource(Res.string.action_retry), color = ViewerContent)
                         }
                     }
@@ -211,7 +213,8 @@ private fun BoxScope.ViewerPageButtons(pagerState: PagerState, count: Int) {
         IconButton(
             onClick = { goTo(current - 1) },
             colors = colors,
-            modifier = Modifier.align(Alignment.CenterStart).then(edge).size(48.dp)
+            modifier = Modifier.align(Alignment.CenterStart).then(edge)
+                .innerFocusRing(color = ViewerContent).size(48.dp)
         ) {
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowLeft,
@@ -224,7 +227,8 @@ private fun BoxScope.ViewerPageButtons(pagerState: PagerState, count: Int) {
         IconButton(
             onClick = { goTo(current + 1) },
             colors = colors,
-            modifier = Modifier.align(Alignment.CenterEnd).then(edge).size(48.dp)
+            modifier = Modifier.align(Alignment.CenterEnd).then(edge)
+                .innerFocusRing(color = ViewerContent).size(48.dp)
         ) {
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -248,7 +252,10 @@ private fun ViewerTopBar(counter: String?, onClose: () -> Unit) {
             )
             .padding(4.dp)
     ) {
-        IconButton(onClick = onClose) {
+        IconButton(
+            onClick = onClose,
+            modifier = Modifier.innerFocusRing(color = ViewerContent)
+        ) {
             Icon(
                 Icons.Filled.Close,
                 contentDescription = stringResource(Res.string.action_close),

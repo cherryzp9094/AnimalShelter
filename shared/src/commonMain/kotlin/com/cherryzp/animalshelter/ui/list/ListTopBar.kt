@@ -47,7 +47,10 @@ import com.cherryzp.animalshelter.resources.ic_sort
 import com.cherryzp.animalshelter.resources.ic_view_agenda
 import com.cherryzp.animalshelter.resources.sort_closing_soon
 import com.cherryzp.animalshelter.resources.sort_latest
+import com.cherryzp.animalshelter.ui.common.RowFocusCorner
 import com.cherryzp.animalshelter.ui.common.TestTags
+import com.cherryzp.animalshelter.ui.common.choiceState
+import com.cherryzp.animalshelter.ui.common.innerFocusRing
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -98,7 +101,7 @@ fun ListTopBar(
             actions = {
                 IconButton(
                     onClick = onOpenFilter,
-                    modifier = Modifier.testTag(TestTags.OPEN_FILTER)
+                    modifier = Modifier.innerFocusRing().testTag(TestTags.OPEN_FILTER)
                 ) {
                     Icon(
                         painterResource(Res.drawable.ic_filter_list),
@@ -107,7 +110,7 @@ fun ListTopBar(
                 }
                 SortAction(checkedSort = checkedSort, onSortSelected = onSortSelected)
                 if (inlineToggle) {
-                    IconButton(onClick = onToggleLayout) {
+                    IconButton(onClick = onToggleLayout, modifier = Modifier.innerFocusRing()) {
                         Icon(
                             painterResource(toggle.icon),
                             contentDescription = stringResource(toggle.label)
@@ -116,7 +119,7 @@ fun ListTopBar(
                 }
                 IconButton(
                     onClick = onOpenBookmarks,
-                    modifier = Modifier.testTag(TestTags.OPEN_BOOKMARKS)
+                    modifier = Modifier.innerFocusRing().testTag(TestTags.OPEN_BOOKMARKS)
                 ) {
                     Icon(
                         painterResource(Res.drawable.ic_bookmark_border),
@@ -140,7 +143,7 @@ private data class LayoutToggle(val icon: DrawableResource, val label: StringRes
 private fun SortAction(checkedSort: SortOrder, onSortSelected: (SortOrder) -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { expanded = true }) {
+        IconButton(onClick = { expanded = true }, modifier = Modifier.innerFocusRing()) {
             Icon(
                 painterResource(Res.drawable.ic_sort),
                 contentDescription = stringResource(Res.string.action_sort)
@@ -159,7 +162,11 @@ private fun SortAction(checkedSort: SortOrder, onSortSelected: (SortOrder) -> Un
                             onSortSelected(order)
                         },
                         // 체크 아이콘은 장식이라 지금 정렬을 스크린 리더에 상태로 알린다(3d 점검 A1)
-                        modifier = Modifier.semantics { selected = order == checkedSort },
+                        modifier = Modifier.innerFocusRing(
+                            RowFocusCorner
+                        ).choiceState(order == checkedSort).semantics {
+                            selected = order == checkedSort
+                        },
                         trailingIcon = {
                             if (order == checkedSort) {
                                 Icon(
@@ -184,7 +191,7 @@ private fun MoreAction(
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { expanded = true }) {
+        IconButton(onClick = { expanded = true }, modifier = Modifier.innerFocusRing()) {
             Icon(Icons.Filled.MoreVert, contentDescription = stringResource(Res.string.action_more))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -195,7 +202,8 @@ private fun MoreAction(
                     onClick = {
                         expanded = false
                         onToggleLayout()
-                    }
+                    },
+                    modifier = Modifier.innerFocusRing(RowFocusCorner)
                 )
             }
             DropdownMenuItem(
@@ -204,7 +212,8 @@ private fun MoreAction(
                 onClick = {
                     expanded = false
                     onRefresh()
-                }
+                },
+                modifier = Modifier.innerFocusRing(RowFocusCorner)
             )
             DropdownMenuItem(
                 text = { Text(stringResource(Res.string.action_settings)) },
@@ -212,7 +221,8 @@ private fun MoreAction(
                 onClick = {
                     expanded = false
                     onOpenSettings()
-                }
+                },
+                modifier = Modifier.innerFocusRing(RowFocusCorner)
             )
         }
     }
