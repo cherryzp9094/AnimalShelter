@@ -33,6 +33,8 @@ export const CACHE_TTL_SECONDS = {
   shelter_v2: 86400,
   kind_v2: 86400,
   shelterInfo_v2: 86400,
+  // 같은 조건을 여러 사람이 잇달아 볼 때 하루 한도를 아낀다. 공고는 1분 늦어도 된다
+  abandonmentPublic_v2: 60,
 };
 
 /** 클라이언트가 보내도 버리는 파라미터(중계가 붙인다). */
@@ -92,6 +94,19 @@ export function shouldCache(status, bodyText) {
   if (!/"resultCode"\s*:\s*"00"/.test(bodyText.slice(0, 1024))) return false;
   const counts = [...bodyText.matchAll(/"totalCount"\s*:\s*"?(\d+)"?/g)];
   return counts.length > 0 && Number(counts[counts.length - 1][1]) > 0;
+}
+
+/** 하루 한도를 넘긴 응답인지(코드 22 — 게이트웨이 형식·서비스 형식 둘 다). */
+export function isQuotaExceeded(bodyText) {
+  return /"(returnReasonCode|resultCode)"\s*:\s*"22"/.test(bodyText.slice(0, 1024));
+}
+
+/**
+ * 화면이 쓰지 않는 개인 이름(`careOwnerNm`)을 값만 비운다. JSON을 풀지 않는다(CPU 10ms).
+ * 따옴표 이스케이프를 지나쳐 값의 끝까지 지운다.
+ */
+export function stripOwnerNames(bodyText) {
+  return bodyText.replace(/"careOwnerNm"\s*:\s*"(?:[^"\\]|\\.)*"/g, '"careOwnerNm":""');
 }
 
 const IMAGE_PATH = /^shelter\/\d{4}\/\d{2}\/[A-Za-z0-9_.[\]-]+\.(jpe?g|png)$/i;
@@ -209,6 +224,12 @@ export function lookupWindows(desertionNo, thisYear) {
   return windows;
 }
 
+/** 구조번호의 연도 자리가 있을 법한 값인지 — 아니면 업스트림에 묻지 않는다(지어낸 번호로 한도를 쓰지 않게). */
+export function isPlausibleDesertionNo(desertionNo, thisYear) {
+  const year = Number(desertionNo.slice(6, 10));
+  return Number.isInteger(year) && year >= 2000 && year <= thisYear;
+}
+
 /** 서울 오늘(UTC+9 고정) "YYYY-MM-DD". */
 export function kstToday(now) {
   return new Date(now.getTime() + 9 * 3600 * 1000).toISOString().slice(0, 10);
@@ -298,15 +319,13 @@ export function ogTitle(summary) {
   return parts.length ? parts.join(" · ") : SITE_NAME;
 }
 
-/** 상태 문구: 공고 2026-11-03 ~ 11-13(D-10) / 오늘 마감 / 보호중 / 종료 · 사유. */
+/** 상태 문구: 12월 28일까지 공고(미리보기는 메신저에 며칠 남으므로 "D-10"·"오늘"을 쓰지 않는다) / 보호중 / 종료 · 사유. */
 export function statusText(summary, todayIso) {
   const status = animalStatus(summary.processState, summary.noticeEdt, todayIso);
   if (status.type === "noticing") {
-    const start = basicToIso(summary.noticeSdt);
-    const end = basicToIso(summary.noticeEdt);
-    const endText = start && start.slice(0, 4) === end.slice(0, 4) ? end.slice(5) : end;
-    const day = status.daysLeft === 0 ? "오늘 마감" : `D-${status.daysLeft}`;
-    return `공고 ${start ? `${start} ~ ` : "~ "}${endText}(${day})`;
+    const [year, month, day] = basicToIso(summary.noticeEdt).split("-").map(Number);
+    const yearText = year === Number(todayIso.slice(0, 4)) ? "" : `${year}년 `;
+    return `${yearText}${month}월 ${day}일까지 공고`;
   }
   if (status.type === "protecting") return "보호중";
   if (status.type === "ended") return status.reason ? `종료 · ${status.reason}` : "종료";
@@ -325,7 +344,7 @@ export function weightText(weight) {
     return Number.isFinite(value) && value > 0 && value <= 100 ? value : null;
   };
   const first = number(match[1]);
-  if (first === null) return null;
+  if (first === null || /^0\d+$/.test(match[1])) return null;
   if (match[2] === undefined) return `${first}kg`;
   const second = number(match[2]);
   if (second === null || second < first) return null;

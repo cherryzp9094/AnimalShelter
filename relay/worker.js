@@ -11,6 +11,10 @@ const JSON_TYPE = "application/json; charset=utf-8";
 const TRANSFORM_TIMEOUT_MS = 10000;
 /** isolate 하나의 사진 변환 상태(9422 뒤 쉬는 시각 — 브리핑 F6·F7). */
 const imageState = { quotaUntil: 0 };
+/** 공공데이터 하루 한도(코드 22)를 넘긴 뒤 업스트림을 쉬는 시간. 자정에 풀리므로 길게 잡지 않는다. */
+const API_QUOTA_REST_MS = 10 * 60 * 1000;
+/** isolate 하나의 한도 초과 상태: 쉬는 시각과 그때 받은 응답(앱은 이 본문으로 "내일 다시"를 안내한다). */
+const apiState = { quotaUntil: 0, status: 200, body: "" };
 
 export default {
   async fetch(request, env, ctx) {
@@ -49,6 +53,8 @@ async function route(request, env, ctx) {
     if (lib.corsDecision(origin, request.url, env.ALLOWED_ORIGINS) === "deny") {
       return jsonResponse(403, { relayError: "origin" });
     }
+    const limiter = path.startsWith("/api/") ? env.API_LIMIT : env.IMG_LIMIT;
+    if (await isLimited(limiter, request)) return withCors(tooManyRequests(), origin);
     const head = request.method === "HEAD";
     const response = path.startsWith("/api/")
       ? await handleApi(url, env, ctx, head)
@@ -61,7 +67,10 @@ async function route(request, env, ctx) {
       });
     return withCors(response, origin);
   }
-  if (path.startsWith("/a/")) return handleShare(request, url, env, ctx);
+  if (path.startsWith("/a/")) {
+    if (await isLimited(env.SHARE_LIMIT, request)) return tooManyRequests();
+    return handleShare(request, url, env, ctx);
+  }
   if (path === "/.well-known/assetlinks.json") {
     return new Response(JSON.stringify(assetLinks), {
       headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=3600" },
@@ -69,6 +78,26 @@ async function route(request, env, ctx) {
   }
   if (path.startsWith("/.well-known/")) return new Response("Not Found", { status: 404 });
   return env.ASSETS.fetch(request);
+}
+
+/**
+ * 한 주소가 1분 한도를 넘었는지(wrangler.toml `ratelimits`). 바인딩이 없거나 고장 나면 막지 않는다 —
+ * 조회가 먼저다. 셈은 Cloudflare가 데이터센터마다 따로 하는 어림값이다. 주소는 저장하거나 기록하지 않는다.
+ */
+async function isLimited(limiter, request) {
+  const key = request.headers.get("CF-Connecting-IP");
+  if (!limiter || !key) return false;
+  try {
+    return !(await limiter.limit({ key })).success;
+  } catch {
+    return false;
+  }
+}
+
+function tooManyRequests() {
+  const response = jsonResponse(429, { relayError: "rate" });
+  response.headers.set("Retry-After", "60");
+  return response;
 }
 
 async function handleApi(url, env, ctx, head) {
@@ -87,19 +116,23 @@ async function handleApi(url, env, ctx, head) {
     if (hit) return apiResponse(hit.status, await hit.text(), "HIT");
   }
 
+  if (apiState.quotaUntil > Date.now()) return apiResponse(apiState.status, apiState.body, "QUOTA");
+
   let upstream;
+  let text;
   try {
     upstream = await fetch(lib.buildUpstreamUrl(route.service, route.operation, query.params, env.SERVICE_KEY), {
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
+    text = lib.stripOwnerNames(await upstream.text());
   } catch {
     return jsonResponse(502, { relayError: "upstream" });
   }
+  restIfQuotaExceeded(upstream.status, text);
 
-  if (!cacheKey) return apiResponse(upstream.status, upstream.body, "BYPASS");
+  if (!cacheKey) return apiResponse(upstream.status, text, "BYPASS");
 
-  const text = await upstream.text();
   if (lib.shouldCache(upstream.status, text)) {
     const stored = new Response(text, {
       headers: { "Content-Type": JSON_TYPE, "Cache-Control": `public, max-age=${ttl}` },
@@ -107,6 +140,14 @@ async function handleApi(url, env, ctx, head) {
     ctx.waitUntil(caches.default.put(cacheKey, stored));
   }
   return apiResponse(upstream.status, text, "MISS");
+}
+
+/** 한도 초과 응답이면 기억하고 잠시 업스트림을 부르지 않는다. */
+function restIfQuotaExceeded(status, body) {
+  if (!lib.isQuotaExceeded(body)) return;
+  apiState.quotaUntil = Date.now() + API_QUOTA_REST_MS;
+  apiState.status = status;
+  apiState.body = body;
 }
 
 async function handleShare(request, url, env, ctx) {
@@ -149,8 +190,9 @@ async function handleShare(request, url, env, ctx) {
 
 /** 재조회 창 규칙으로 최대 3회. { item } | { item: null }(0건) | { error: true }(업스트림 실패, 캐시 안 함). */
 async function lookupAnimal(desertionNo, env) {
-  if (!env.SERVICE_KEY) return { error: true };
+  if (!env.SERVICE_KEY || apiState.quotaUntil > Date.now()) return { error: true };
   const thisYear = Number(lib.kstToday(new Date()).slice(0, 4));
+  if (!lib.isPlausibleDesertionNo(desertionNo, thisYear)) return { item: null };
   for (const window of lib.lookupWindows(desertionNo, thisYear)) {
     const params = [["desertion_no", desertionNo], ["numOfRows", "1"], ["pageNo", "1"]];
     if (window) params.push(["bgnde", window[0]], ["endde", window[1]]);
@@ -160,8 +202,10 @@ async function lookupAnimal(desertionNo, env) {
         lib.buildUpstreamUrl("abandonmentPublicService_v2", "abandonmentPublic_v2", params, env.SERVICE_KEY),
         { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(TIMEOUT_MS) },
       );
+      const text = await upstream.text();
+      restIfQuotaExceeded(upstream.status, text);
       if (upstream.status !== 200) return { error: true };
-      json = await upstream.json();
+      json = JSON.parse(text);
     } catch {
       return { error: true };
     }

@@ -21,6 +21,23 @@ IMAGE_ENGINE = "binding"
 [images]
 binding = "IMAGES"
 
+# 한 주소(IP)가 1분에 부를 수 있는 수 — 공공데이터 하루 한도를 한 사람이 다 쓰지 못하게(데이터센터마다 따로 세는 어림값).
+# 통신사 망은 여러 사람이 한 주소를 나눠 쓰므로 한 사람의 정상 사용보다 넉넉하게 둔다.
+[[ratelimits]]
+name = "API_LIMIT"
+namespace_id = "1001"
+simple = { limit = 120, period = 60 }
+
+[[ratelimits]]
+name = "IMG_LIMIT"
+namespace_id = "1002"
+simple = { limit = 1200, period = 60 }
+
+[[ratelimits]]
+name = "SHARE_LIMIT"
+namespace_id = "1003"
+simple = { limit = 30, period = 60 }
+
 [assets]
 directory = "../webApp/build/dist/wasmJs/productionExecutable"
 binding = "ASSETS"

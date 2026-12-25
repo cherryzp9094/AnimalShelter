@@ -108,6 +108,27 @@ test("parseShareId는 15자리 숫자만", () => {
   assert.equal(lib.parseShareId("/a/450650202602738/x"), null);
 });
 
+test("isPlausibleDesertionNo: 연도 자리가 2000~올해", () => {
+  assert.equal(lib.isPlausibleDesertionNo("450650202602738", 2026), true);
+  assert.equal(lib.isPlausibleDesertionNo("448567203001800", 2026), false);
+  assert.equal(lib.isPlausibleDesertionNo("000000000000000", 2026), false);
+});
+
+test("isQuotaExceeded: 코드 22만(게이트웨이·서비스 형식)", () => {
+  const key = readFileSync(new URL("../../docs/api/samples/gateway_error_30.json", import.meta.url), "utf8");
+  assert.equal(lib.isQuotaExceeded(key), false);
+  assert.equal(lib.isQuotaExceeded(key.replace(/"30"/, '"22"')), true);
+  assert.equal(lib.isQuotaExceeded('{"response":{"header":{"resultCode":"22"}}}'), true);
+  assert.equal(lib.isQuotaExceeded('{"response":{"header":{"resultCode":"00"}}}'), false);
+});
+
+test("stripOwnerNames: 이름 값만 비우고 나머지 JSON은 그대로", () => {
+  const body = '{"a":"1","careOwnerNm" : "홍\\"길동","careNm":"보호소","b":{"careOwnerNm":""}}';
+  assert.deepEqual(JSON.parse(lib.stripOwnerNames(body)), {
+    a: "1", careOwnerNm: "", careNm: "보호소", b: { careOwnerNm: "" },
+  });
+});
+
 test("lookupWindows: 기본 → 그 해 → 전 해, 범위 밖 연도는 기본만", () => {
   assert.deepEqual(lib.lookupWindows("450650202602738", 2026), [
     null,
@@ -140,10 +161,11 @@ test("미리보기 제목·설명은 실제 응답으로 05-service 문구를 �
   assert.equal(lib.ogTitle(summary), "한국 고양이 · 수컷 · 2024년생");
   assert.equal(
     lib.ogDescription(summary, "2026-11-03"),
-    "제주특별자치도 제2동물보호센터 · 공고 2026-11-03 ~ 11-13(D-10) · 기타(고등어) · 5kg · " +
+    "제주특별자치도 제2동물보호센터 · 11월 13일까지 공고 · 기타(고등어) · 5kg · " +
       "개체관리번호 26652 - 목에 플라스틱통 끼임 — 최신 정보는 보호소에 확인해 주세요",
   );
-  assert.ok(lib.statusText(summary, "2026-11-13").endsWith("(오늘 마감)"));
+  assert.equal(lib.statusText(summary, "2026-11-13"), "11월 13일까지 공고");
+  assert.equal(lib.statusText({ ...summary, noticeEdt: "20270101" }, "2026-12-30"), "2027년 1월 1일까지 공고");
   assert.equal(lib.statusText(lib.summarize(items[4]), "2026-11-03"), "종료 · 반환");
   const young = { ...summary, age: "2026(60일미만)(년생)" };
   assert.equal(lib.ogTitle(young), "한국 고양이 · 수컷 · 2026년생 · 생후 2개월 미만");
