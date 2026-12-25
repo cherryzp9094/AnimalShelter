@@ -236,7 +236,10 @@ test("injectOg: charset이 없으면 head 맨 앞에", () => {
     title: "t", description: "d", image: null, url: "u",
   }, "450650202602738");
   assert.match(out, /<head>\n<base href="\/">/);
-  assert.deepEqual(lib.SECURITY_HEADERS, { "X-Content-Type-Options": "nosniff" });
+  assert.deepEqual(lib.SECURITY_HEADERS, {
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "frame-ancestors 'none'",
+  });
 });
 
 test("injectOg: index.html의 description·robots는 동물 것으로 바꿔 하나씩만", () => {

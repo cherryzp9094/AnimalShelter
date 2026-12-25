@@ -467,4 +467,7 @@ export function headHeaders(kind) {
 }
 
 /** 모든 Worker 응답에 붙이는 헤더(4a H5 — 형식 추측 막기). 정적 자산은 웹 셸의 `_headers`가 같은 값을 붙인다. */
-export const SECURITY_HEADERS = { "X-Content-Type-Options": "nosniff" };
+export const SECURITY_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "Content-Security-Policy": "frame-ancestors 'none'",
+};
