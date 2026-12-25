@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -36,7 +37,7 @@ val WindowInsets.Companion.bottomBar: WindowInsets
         .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
 
 /**
- * 하단 고정 바(상세 전화 바·필터 하단 바, 4a 공유 버튼도 여기): `surfaceContainer`, inset [WindowInsets.Companion.bottomBar],
+ * 하단 고정 바(상세 전화 바·필터 하단 바, 4a 공유 버튼도 여기): 바탕색 + 위 1dp 선, inset [WindowInsets.Companion.bottomBar],
  * 안쪽 여백 가로 16dp·세로 12dp, 버튼 사이 8dp. 버튼은 `Modifier.weight(1f).heightIn(min = BottomBarButtonHeight)`.
  * [content]의 `narrow`: 바가 [NarrowBarWidth]보다 좁다(200% 확대한 폰) — 버튼 글자가 들어가게 여백·글자를 줄인다.
  */
@@ -46,9 +47,10 @@ fun BottomBar(
     content: @Composable RowScope.(narrow: Boolean) -> Unit,
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = MaterialTheme.colorScheme.background,
         modifier = modifier.fillMaxWidth()
     ) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         BoxWithConstraints(Modifier.windowInsetsPadding(WindowInsets.bottomBar)) {
             val narrow = maxWidth < NarrowBarWidth
             Row(

@@ -41,8 +41,8 @@ val AppFontFiles: List<Pair<FontResource, FontWeight>> = listOf(
 )
 
 /**
- * 앱 글꼴 한곳(06 3절). M3 기본 스케일에 글꼴만 바꾸고 `bodyMedium` 줄 간격을 21sp(1.5배)로 둔다.
- * 최소 12sp(`labelSmall`은 기본 11sp → 12sp). 고정 높이 텍스트 상자는 쓰지 않는다.
+ * 앱 글꼴 한곳(06 3절). 크기는 DESIGN.md Typography의 단계.
+ * 최소 12sp(`labelSmall`). 고정 높이 텍스트 상자는 쓰지 않는다.
  */
 @Composable
 fun appTypography(): Typography {
@@ -50,22 +50,29 @@ fun appTypography(): Typography {
     return remember(family) {
         val base = Typography()
         fun TextStyle.withFamily() = copy(fontFamily = family)
+        fun TextStyle.sized(size: Int, line: Int, weight: FontWeight = FontWeight.W600) = copy(
+            fontFamily = family,
+            fontSize = size.sp,
+            lineHeight = line.sp,
+            letterSpacing = 0.sp, // M3 기본 자간은 한글 낱말을 벌려 놓는다
+            fontWeight = weight
+        )
         Typography(
             displayLarge = base.displayLarge.withFamily(),
             displayMedium = base.displayMedium.withFamily(),
             displaySmall = base.displaySmall.withFamily(),
-            headlineLarge = base.headlineLarge.withFamily(),
-            headlineMedium = base.headlineMedium.withFamily(),
-            headlineSmall = base.headlineSmall.withFamily(),
-            titleLarge = base.titleLarge.withFamily(),
-            titleMedium = base.titleMedium.withFamily(),
-            titleSmall = base.titleSmall.withFamily(),
-            bodyLarge = base.bodyLarge.withFamily(),
-            bodyMedium = base.bodyMedium.withFamily().copy(lineHeight = 21.sp),
-            bodySmall = base.bodySmall.withFamily(),
-            labelLarge = base.labelLarge.withFamily(),
-            labelMedium = base.labelMedium.withFamily(),
-            labelSmall = base.labelSmall.withFamily().copy(fontSize = 12.sp, lineHeight = 16.sp)
+            headlineLarge = base.headlineLarge.sized(30, 38),
+            headlineMedium = base.headlineMedium.sized(25, 32),
+            headlineSmall = base.headlineSmall.sized(23, 30),
+            titleLarge = base.titleLarge.sized(20, 28),
+            titleMedium = base.titleMedium.sized(16, 24),
+            titleSmall = base.titleSmall.sized(14, 20),
+            bodyLarge = base.bodyLarge.sized(16, 24, FontWeight.W400),
+            bodyMedium = base.bodyMedium.sized(14, 21, FontWeight.W400),
+            bodySmall = base.bodySmall.sized(13, 19, FontWeight.W400),
+            labelLarge = base.labelLarge.sized(16, 22),
+            labelMedium = base.labelMedium.sized(13, 18),
+            labelSmall = base.labelSmall.sized(12, 16)
         )
     }
 }

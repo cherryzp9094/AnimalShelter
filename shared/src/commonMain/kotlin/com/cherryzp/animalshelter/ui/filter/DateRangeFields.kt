@@ -56,6 +56,7 @@ import com.cherryzp.animalshelter.ui.common.innerFocusRing
 import com.cherryzp.animalshelter.ui.common.outerFocusRing
 import com.cherryzp.animalshelter.ui.common.resolve
 import com.cherryzp.animalshelter.ui.common.statusMessage
+import com.cherryzp.animalshelter.ui.theme.DialogShape
 import com.cherryzp.animalshelter.ui.theme.TABULAR_NUMBERS
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
@@ -255,6 +256,7 @@ private fun DatePickerDialogFor(
         selectableDates = selectable
     )
     DatePickerDialog(
+        shape = DialogShape,
         onDismissRequest = onDismiss,
         confirmButton = {
             TextButton(

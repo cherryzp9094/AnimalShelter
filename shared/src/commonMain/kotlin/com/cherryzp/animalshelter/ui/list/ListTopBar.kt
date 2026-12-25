@@ -51,6 +51,7 @@ import com.cherryzp.animalshelter.ui.common.RowFocusCorner
 import com.cherryzp.animalshelter.ui.common.TestTags
 import com.cherryzp.animalshelter.ui.common.choiceState
 import com.cherryzp.animalshelter.ui.common.innerFocusRing
+import com.cherryzp.animalshelter.ui.theme.DialogShape
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -149,7 +150,11 @@ private fun SortAction(checkedSort: SortOrder, onSortSelected: (SortOrder) -> Un
                 contentDescription = stringResource(Res.string.action_sort)
             )
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            shape = DialogShape
+        ) {
             listOf(
                 SortOrder.LATEST to Res.string.sort_latest,
                 SortOrder.CLOSING_SOON to Res.string.sort_closing_soon
@@ -194,7 +199,11 @@ private fun MoreAction(
         IconButton(onClick = { expanded = true }, modifier = Modifier.innerFocusRing()) {
             Icon(Icons.Filled.MoreVert, contentDescription = stringResource(Res.string.action_more))
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            shape = DialogShape
+        ) {
             toggle?.let {
                 DropdownMenuItem(
                     text = { Text(stringResource(it.label)) },

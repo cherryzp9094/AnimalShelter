@@ -41,6 +41,7 @@ import com.cherryzp.animalshelter.resources.action_bookmark_remove
 import com.cherryzp.animalshelter.resources.ic_bookmark
 import com.cherryzp.animalshelter.resources.ic_bookmark_border
 import com.cherryzp.animalshelter.ui.theme.TABULAR_NUMBERS
+import com.cherryzp.animalshelter.ui.theme.extendedColors
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -190,13 +191,15 @@ fun AnimalCard(
 }
 
 /**
- * 사진 위 북마크 버튼: 터치 48dp, 아이콘 24dp, 지름 32dp 원 배경(`surface` 90% — 사진 위에서도 보이게).
- * 켜짐 `ic_bookmark` + `primary`, 꺼짐 `ic_bookmark_border` + `onSurfaceVariant`.
+ * 사진 위 북마크 버튼: 터치 48dp, 아이콘 22dp, 지름 40dp 불투명 크림색 원.
+ * 켜짐 `ic_bookmark`(채움), 꺼짐 `ic_bookmark_border`(선).
  * 누르면 scale 1 → 0.9 → 1(B8).
  */
 @Composable
 fun BookmarkButton(bookmarked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val bounce = rememberPressBounce()
+    // 사진 위라 배지처럼 두 테마가 같은 불투명 크림색
+    val circle = MaterialTheme.extendedColors.noticing
     IconButton(
         onClick = {
             bounce.play()
@@ -208,8 +211,8 @@ fun BookmarkButton(bookmarked: Boolean, onClick: () -> Unit, modifier: Modifier 
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .bounce(bounce)
-                .size(32.dp)
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f), CircleShape)
+                .size(40.dp)
+                .background(circle.container, CircleShape)
         ) {
             Icon(
                 painter = painterResource(
@@ -222,12 +225,8 @@ fun BookmarkButton(bookmarked: Boolean, onClick: () -> Unit, modifier: Modifier 
                         Res.string.action_bookmark_add
                     }
                 ),
-                tint = if (bookmarked) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                modifier = Modifier.size(24.dp)
+                tint = circle.content,
+                modifier = Modifier.size(22.dp)
             )
         }
     }
