@@ -1,19 +1,30 @@
 package com.cherryzp.animalshelter.ui.common
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -22,6 +33,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
 import com.cherryzp.animalshelter.model.ListLayout
+import com.cherryzp.animalshelter.resources.Res
+import com.cherryzp.animalshelter.resources.photos_failing
+import org.jetbrains.compose.resources.stringResource
 
 /** 그리드 열 규칙의 결과(테스트하려고 Compose 타입과 따로 둔다). */
 sealed interface GridColumns {
@@ -93,38 +107,74 @@ fun AnimalGrid(
         .isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
     val fontScale = LocalDensity.current.fontScale
     val returnFocus = rememberReturnFocus()
-    BoxWithConstraints(modifier = modifier) {
-        val spec = gridSpecFor(maxWidth.value, fontScale, heightCompact, layout)
-        val edge = spec.edgePaddingDp.dp
-        LazyVerticalGrid(
-            columns = when (val columns = spec.columns) {
-                is GridColumns.Fixed -> GridCells.Fixed(columns.count)
-                is GridColumns.Adaptive -> GridCells.Adaptive(columns.minSizeDp.dp)
-            },
-            state = state,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = contentPadding.plusEdges(edge),
-            modifier = Modifier.fillMaxSize().testTag(TestTags.ANIMAL_GRID)
-        ) {
-            header()
-            items(items = items, key = { it.desertionNo }, contentType = { "animal" }) { ui ->
-                AnimalCard(
-                    ui = ui,
-                    layout = layout,
-                    onClick = {
-                        returnFocus.onOpened(ui.desertionNo)
-                        onCardClick(ui)
-                    },
-                    modifier = Modifier.returnFocus(returnFocus, ui.desertionNo),
-                    onBookmarkClick = { onBookmarkClick(ui) },
-                    selected = ui.desertionNo == selectedDesertionNo
-                )
+    val photoFailures = remember { PhotoFailures() }
+    Column(modifier = modifier) {
+        if (photoFailures.isFailing) PhotosFailingNotice()
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val spec = gridSpecFor(maxWidth.value, fontScale, heightCompact, layout)
+            val edge = spec.edgePaddingDp.dp
+            LazyVerticalGrid(
+                columns = when (val columns = spec.columns) {
+                    is GridColumns.Fixed -> GridCells.Fixed(columns.count)
+                    is GridColumns.Adaptive -> GridCells.Adaptive(columns.minSizeDp.dp)
+                },
+                state = state,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(CardRowGap),
+                contentPadding = contentPadding.plusEdges(edge),
+                modifier = Modifier.fillMaxSize().testTag(TestTags.ANIMAL_GRID)
+            ) {
+                header()
+                items(items = items, key = { it.desertionNo }, contentType = { "animal" }) { ui ->
+                    AnimalCard(
+                        ui = ui,
+                        layout = layout,
+                        onClick = {
+                            returnFocus.onOpened(ui.desertionNo)
+                            onCardClick(ui)
+                        },
+                        modifier = Modifier.returnFocus(returnFocus, ui.desertionNo),
+                        onBookmarkClick = { onBookmarkClick(ui) },
+                        selected = ui.desertionNo == selectedDesertionNo,
+                        onPhotoResult = { loaded -> photoFailures.record(ui.desertionNo, loaded) }
+                    )
+                }
+                footer()
             }
-            footer()
         }
     }
 }
+
+/** 사진 실패를 센다: 성공 하나 없이 [PHOTOS_FAILING_FROM]장이 실패하면 [isFailing]. 하나라도 받으면 지운다. */
+@Stable
+class PhotoFailures {
+    private var failed by mutableStateOf(emptySet<String>())
+
+    val isFailing: Boolean get() = failed.size >= PHOTOS_FAILING_FROM
+
+    fun record(desertionNo: String, loaded: Boolean) {
+        failed = if (loaded) emptySet() else failed + desertionNo
+    }
+}
+
+private const val PHOTOS_FAILING_FROM = 3
+
+/** 목록 위 한 줄: 사진 서버만 안 되는 것이라 공고는 볼 수 있다고 알린다. */
+@Composable
+private fun PhotosFailingNotice() {
+    Text(
+        text = stringResource(Res.string.photos_failing),
+        style = MaterialTheme.typography.bodyMedium,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .statusMessage()
+    )
+}
+
+/** 카드 줄 사이 — 카드에 바탕이 없어 글과 다음 사진이 붙어 보이지 않게 넉넉히. */
+private val CardRowGap = 20.dp
 
 /** 바깥 여백에 가장자리 여백(좌우)과 위 8dp·아래 16dp를 더한다. */
 @Composable

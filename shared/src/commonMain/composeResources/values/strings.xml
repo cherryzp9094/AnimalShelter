@@ -15,7 +15,6 @@
     <string name="action_cancel">취소</string>
     <string name="action_bookmarks">북마크</string>
     <string name="action_filter">조건</string>
-    <string name="action_sort">정렬</string>
     <string name="action_bookmark_add">북마크에 추가</string>
     <string name="action_bookmark_remove">북마크에서 제거</string>
     <string name="action_view_bookmarks">북마크 보기</string>
@@ -24,7 +23,19 @@
     <string name="sort_latest">최신순</string>
     <string name="sort_closing_soon">마감 임박순</string>
     <string name="sort_too_many">공고중인 동물이 너무 많아요. 지역이나 축종을 골라 주세요.</string>
-    <string name="filter_none">전체</string>
+    <string name="title_list">보호소 동물</string>
+    <string name="quick_kind_all">모든 동물</string>
+    <string name="condition_line">조건: %1$s</string>
+    <string name="condition_change">바꾸기</string>
+    <string name="condition_all_regions">전국</string>
+    <string name="sort_button">정렬: %1$s</string>
+    <string name="card_received">%1$d월 %2$d일 접수</string>
+    <string name="card_received_year">%1$d년 %2$d월 %3$d일 접수</string>
+    <string name="photo_none">사진이 없어요</string>
+    <string name="photo_failed">사진을 못 불러왔어요</string>
+    <string name="photo_retry">다시 받기</string>
+    <string name="a11y_photo_retry">사진 다시 받기</string>
+    <string name="photos_failing">사진을 불러오지 못하고 있어요. 공고 내용은 볼 수 있어요.</string>
     <string name="chip_include_deaths">사망 포함</string>
     <string name="date_default">최근 1개월</string>
     <string name="date_range">%1$s ~ %2$s</string>
@@ -52,7 +63,6 @@
     </plurals>
     <string name="a11y_ends_today">오늘 공고 마감</string>
     <string name="a11y_bookmarked">북마크됨</string>
-    <string name="a11y_sort_to_latest">최신순으로 바꾸기</string>
     <string name="a11y_loading">불러오는 중이에요</string>
     <string name="sex_male">수컷</string>
     <string name="sex_female">암컷</string>

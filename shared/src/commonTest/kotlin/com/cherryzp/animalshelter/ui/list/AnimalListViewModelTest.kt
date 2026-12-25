@@ -17,16 +17,17 @@ import com.cherryzp.animalshelter.fake.testAnimals
 import com.cherryzp.animalshelter.model.Animal
 import com.cherryzp.animalshelter.model.AnimalKind
 import com.cherryzp.animalshelter.model.ListLayout
+import com.cherryzp.animalshelter.model.NoticeState
 import com.cherryzp.animalshelter.model.SearchFilter
 import com.cherryzp.animalshelter.model.SortOrder
 import com.cherryzp.animalshelter.resources.Res
 import com.cherryzp.animalshelter.resources.bookmark_added
 import com.cherryzp.animalshelter.resources.bookmark_removed
 import com.cherryzp.animalshelter.resources.bookmark_save_failed
+import com.cherryzp.animalshelter.resources.condition_all_regions
 import com.cherryzp.animalshelter.resources.date_default
 import com.cherryzp.animalshelter.resources.error_network
 import com.cherryzp.animalshelter.resources.error_quota
-import com.cherryzp.animalshelter.resources.filter_none
 import com.cherryzp.animalshelter.resources.list_load_more_failed
 import com.cherryzp.animalshelter.resources.list_noticing_count
 import com.cherryzp.animalshelter.resources.list_total_count
@@ -174,14 +175,64 @@ class AnimalListViewModelTest {
     }
 
     @Test
-    fun `정렬 칩을 누르면 최신순으로`() = runVmTest {
-        val env = Env(initial = loaded(sort = SortOrder.CLOSING_SOON, hasMore = false))
+    fun `빠른 축종 칩은 축종만 바꾸고 품종은 비운다, 같은 칩은 다시 검색하지 않는다`() = runVmTest {
+        val filter = SearchFilter(
+            kind = AnimalKind.CAT,
+            kindCode = "000116",
+            kindName = "한국 고양이",
+            state = NoticeState.NOTICE,
+            sidoCode = "6110000"
+        )
+        val env = Env(initial = loaded().copy(filter = filter))
         advanceUntilIdle()
 
-        env.vm.onSortChipClicked()
+        env.vm.onQuickKind(AnimalKind.CAT)
         advanceUntilIdle()
+        assertEquals(emptyList(), env.animals.searchCalls)
 
-        assertEquals(listOf(SortOrder.LATEST), env.animals.sortCalls)
+        env.vm.onQuickKind(AnimalKind.DOG)
+        advanceUntilIdle()
+        assertEquals(
+            listOf(filter.copy(kind = AnimalKind.DOG, kindCode = null, kindName = null)),
+            env.animals.searchCalls
+        )
+    }
+
+    @Test
+    fun `공고중 칩은 상태를 공고중과 전체로 오간다`() = runVmTest {
+        val off = Env(initial = loaded())
+        advanceUntilIdle()
+        off.vm.onToggleNoticing()
+        advanceUntilIdle()
+        assertEquals(NoticeState.NOTICE, off.animals.searchCalls.single().state)
+
+        val on = Env(initial = loaded().copy(filter = SearchFilter(state = NoticeState.NOTICE)))
+        advanceUntilIdle()
+        on.vm.onToggleNoticing()
+        advanceUntilIdle()
+        assertEquals(NoticeState.ALL, on.animals.searchCalls.single().state)
+        assertEquals(emptyList(), on.animals.sortCalls)
+    }
+
+    @Test
+    fun `마감 임박순에서 공고중 칩을 끄면 최신순으로 돌아가고, 상태를 골랐을 때만 다시 검색한다`() = runVmTest {
+        val closing = loaded(sort = SortOrder.CLOSING_SOON, hasMore = false)
+        val all = Env(initial = closing)
+        subscribe(all)
+        assertEquals(QuickFilter(noticing = true), all.state.quickFilter)
+        all.vm.onToggleNoticing()
+        advanceUntilIdle()
+        assertEquals(listOf(SortOrder.LATEST), all.animals.sortCalls)
+        assertEquals(emptyList(), all.animals.searchCalls)
+
+        val notice = Env(
+            initial = closing.copy(filter = SearchFilter(state = NoticeState.NOTICE))
+        )
+        advanceUntilIdle()
+        notice.vm.onToggleNoticing()
+        advanceUntilIdle()
+        assertEquals(listOf(SortOrder.LATEST), notice.animals.sortCalls)
+        assertEquals(NoticeState.ALL, notice.animals.searchCalls.single().state)
     }
 
     @Test
@@ -345,16 +396,14 @@ class AnimalListViewModelTest {
     }
 
     @Test
-    fun `기본 칩은 전체와 최근 1개월`() = runVmTest {
+    fun `기본은 모든 동물 칩과 전국·최근 1개월 요약`() = runVmTest {
         val env = Env(initial = loaded())
         subscribe(env)
 
+        assertEquals(QuickFilter(kind = null, noticing = false), env.state.quickFilter)
         assertEquals(
-            listOf(
-                SummaryChip(uiText(Res.string.filter_none), ChipTarget.FILTER),
-                SummaryChip(uiText(Res.string.date_default), ChipTarget.FILTER)
-            ),
-            env.state.chips
+            listOf(uiText(Res.string.condition_all_regions), uiText(Res.string.date_default)),
+            env.state.condition
         )
     }
 

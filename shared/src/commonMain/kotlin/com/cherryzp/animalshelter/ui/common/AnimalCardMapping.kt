@@ -5,6 +5,7 @@ import com.cherryzp.animalshelter.data.repository.ImageUrlPolicy
 import com.cherryzp.animalshelter.model.Animal
 import com.cherryzp.animalshelter.model.Bookmark
 import com.cherryzp.animalshelter.model.SeoulTimeZone
+import com.cherryzp.animalshelter.model.isEndedByDeath
 import com.cherryzp.animalshelter.model.statusOn
 import com.cherryzp.animalshelter.resources.Res
 import com.cherryzp.animalshelter.resources.bookmark_saved_info
@@ -24,11 +25,14 @@ fun Animal.toCardUi(today: LocalDate, endpoint: ApiEndpoint, isBookmarked: Boole
         status = statusOn(today).toStatusUi(),
         breed = breedText(),
         facts = cardFactParts(),
+        region = regionText(),
+        received = receivedText(today),
         shelterLine = shelterLine(),
         appearance = appearanceParts(),
         happenPlace = happenPlace.collapseSpaces(),
         titleParts = titleParts(),
-        isBookmarked = isBookmarked
+        isBookmarked = isBookmarked,
+        endedByDeath = isEndedByDeath()
     )
 
 /** 북마크 → 카드. 스냅샷을 오늘 받지 않았으면 그 날짜를 카드에 적는다(상태가 그새 바뀌었을 수 있다). */

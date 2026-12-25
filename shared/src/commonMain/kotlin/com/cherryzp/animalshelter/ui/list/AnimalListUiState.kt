@@ -1,6 +1,7 @@
 package com.cherryzp.animalshelter.ui.list
 
 import androidx.compose.runtime.Immutable
+import com.cherryzp.animalshelter.model.AnimalKind
 import com.cherryzp.animalshelter.model.ListLayout
 import com.cherryzp.animalshelter.model.SortOrder
 import com.cherryzp.animalshelter.ui.common.AnimalCardUi
@@ -9,6 +10,7 @@ import com.cherryzp.animalshelter.ui.common.UiText
 
 /**
  * 목록 화면 상태(브리핑 3a 5절).
+ * @property condition 조건 한 줄 요약의 조각(`conditionParts`)
  * @property sort 보이는 정렬
  * @property pendingSort 전환 중인 목표(정렬 메뉴의 체크) — 없으면 null
  * @property header "전체 n마리"/"공고중 n마리". 모르면 null
@@ -20,7 +22,8 @@ import com.cherryzp.animalshelter.ui.common.UiText
  */
 @Immutable
 data class AnimalListUiState(
-    val chips: List<SummaryChip> = emptyList(),
+    val quickFilter: QuickFilter = QuickFilter(),
+    val condition: List<UiText> = emptyList(),
     val sort: SortOrder = SortOrder.LATEST,
     val pendingSort: SortOrder? = null,
     val layout: ListLayout = ListLayout.GRID,
@@ -35,12 +38,13 @@ data class AnimalListUiState(
     val isDefaultDateWindow: Boolean = false,
 )
 
-/** 요약 칩 하나. 누르면 [target]. */
+/**
+ * 목록 위 빠른 조건 칩의 상태.
+ * @property kind 고른 축종(null이면 모든 동물)
+ * @property noticing 공고중만 보는지 — 마감 임박순이면 늘 켜져 있다(조회가 공고중으로 고정된다)
+ */
 @Immutable
-data class SummaryChip(val label: UiText, val target: ChipTarget)
-
-/** 칩을 누르면: 필터 화면 / 최신순으로. */
-enum class ChipTarget { FILTER, SORT_LATEST }
+data class QuickFilter(val kind: AnimalKind? = null, val noticing: Boolean = false)
 
 /** 새로고침 표시: 당김 표시(PULL) / 상단 선(BAR). */
 enum class RefreshIndicator { PULL, BAR }

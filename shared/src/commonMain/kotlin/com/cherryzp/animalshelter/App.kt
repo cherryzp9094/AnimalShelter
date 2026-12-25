@@ -13,6 +13,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.ImageLoader
 import coil3.compose.setSingletonImageLoaderFactory
@@ -72,6 +74,9 @@ fun App(hooks: PlatformHooks = PlatformHooks()) {
         }
         return
     }
+    // 웹은 키보드 모드로 시작해, 두 칸에서 처음 초점을 받은 칩에 링이 그려졌다. 키를 누르면 그때 키보드 모드가 된다
+    val inputMode = LocalInputModeManager.current
+    LaunchedEffect(inputMode) { inputMode.requestInputMode(InputMode.Touch) }
     // 첫 화면(H2): 테마를 읽은 컴포지션이 적용된 뒤 다음 프레임에서 한 번 알린다 — 그때는 이 화면이 그려져 있다
     val onFirstFrame by rememberUpdatedState(hooks.onFirstFrame)
     LaunchedEffect(Unit) {

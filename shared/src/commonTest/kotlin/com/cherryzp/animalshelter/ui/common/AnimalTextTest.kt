@@ -7,6 +7,8 @@ import com.cherryzp.animalshelter.model.ShelterSummary
 import com.cherryzp.animalshelter.resources.Res
 import com.cherryzp.animalshelter.resources.age_under_two_months
 import com.cherryzp.animalshelter.resources.age_year
+import com.cherryzp.animalshelter.resources.card_received
+import com.cherryzp.animalshelter.resources.card_received_year
 import com.cherryzp.animalshelter.resources.sex_female
 import com.cherryzp.animalshelter.resources.sex_male
 import com.cherryzp.animalshelter.resources.weight_kg
@@ -135,5 +137,40 @@ class AnimalTextTest {
         assertEquals(null, (null as String?).meaningfulText())
         assertEquals("사람을 잘 따름.", " 사람을 잘 따름. ".meaningfulText())
         assertEquals("2", "2".meaningfulText())
+    }
+
+    @Test
+    fun `지역은 도 이름을 빼고 광역시는 짧게 앞에 둔다`() {
+        fun region(orgName: String?) = testAnimal().let {
+            it.copy(shelter = it.shelter.copy(orgName = orgName)).regionText()
+        }
+        assertEquals("사천시", region("경상남도 사천시"))
+        assertEquals("창원시 의창성산구", region("경상남도 창원시 의창성산구"))
+        assertEquals("부산 수영구", region("부산광역시 수영구"))
+        assertEquals("대구 군위군", region("대구광역시 군위군"))
+        assertEquals("서울 강남구", region("서울특별시  강남구 "))
+        assertEquals("광주 광산구", region("전남광주통합특별시 광산구"))
+        assertEquals("나주시", region("전남광주통합특별시 나주시"))
+        assertEquals("제주시", region("제주특별자치도 제주시"))
+        // 시군구가 없으면 시도 이름, 제주·세종은 짧게
+        assertEquals("제주", region("제주특별자치도"))
+        assertEquals("세종", region("세종특별자치시"))
+        assertEquals("경기도", region("경기도"))
+        assertEquals(null, region(null))
+        assertEquals(null, region(" "))
+    }
+
+    @Test
+    fun `접수 날짜는 올해가 아니면 연도까지`() {
+        val animal = testAnimal().copy(happenDate = LocalDate(2026, 12, 20))
+        assertEquals(
+            uiText(Res.string.card_received, 12, 20),
+            animal.receivedText(LocalDate(2026, 12, 25))
+        )
+        assertEquals(
+            uiText(Res.string.card_received_year, 2026, 12, 20),
+            animal.receivedText(LocalDate(2027, 1, 2))
+        )
+        assertEquals(null, animal.copy(happenDate = null).receivedText(LocalDate(2026, 12, 25)))
     }
 }

@@ -1,0 +1,18 @@
+<!-- 사진 없음: 고양이 선 그림(직접 그림) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="60dp"
+    android:height="60dp"
+    android:viewportWidth="60"
+    android:viewportHeight="60">
+  <path
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2.6"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"
+      android:pathData="M17,51L17,22L19,11L27,17L33,17L41,11L43,22L43,51"/>
+  <path
+      android:strokeColor="#FF000000"
+      android:strokeWidth="4"
+      android:strokeLineCap="round"
+      android:pathData="M25,27L25,27.01M35,27L35,27.01"/>
+</vector>

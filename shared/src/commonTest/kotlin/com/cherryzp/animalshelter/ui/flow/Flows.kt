@@ -15,7 +15,9 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
@@ -24,9 +26,12 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isOn
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -54,13 +59,11 @@ import com.cherryzp.animalshelter.navigation.AnimalListKey
 import com.cherryzp.animalshelter.resources.Res
 import com.cherryzp.animalshelter.resources.a11y_days_left
 import com.cherryzp.animalshelter.resources.a11y_loading
-import com.cherryzp.animalshelter.resources.a11y_sort_to_latest
 import com.cherryzp.animalshelter.resources.about_licenses
 import com.cherryzp.animalshelter.resources.action_back
 import com.cherryzp.animalshelter.resources.action_more
 import com.cherryzp.animalshelter.resources.action_next_photo
 import com.cherryzp.animalshelter.resources.action_previous_photo
-import com.cherryzp.animalshelter.resources.action_sort
 import com.cherryzp.animalshelter.resources.action_undo
 import com.cherryzp.animalshelter.resources.chip_include_deaths
 import com.cherryzp.animalshelter.resources.detail_hidden
@@ -105,6 +108,14 @@ private fun listOf3(): SearchResults = SearchResults(
     fetchedAt = Instant.parse("2026-11-04T01:00:00Z")
 )
 
+/** 카드의 글 쪽을 눌러 연다 — 테스트는 사진을 못 받아 사진 칸 가운데에 [다시 받기]가 있다. */
+@OptIn(ExperimentalTestApi::class)
+private suspend fun ComposeUiTest.openByCardText(no: String) {
+    awaitTag(TestTags.card(no)).performTouchInput {
+        click(Offset(centerX, bottom - 16.dp.toPx()))
+    }
+}
+
 /** T1: 목록 → 상세 → 북마크 추가 → 뒤로 → 북마크 목록에 그 카드. */
 @OptIn(ExperimentalTestApi::class)
 suspend fun ComposeUiTest.listToBookmarksFlow(fakes: FlowFakes) {
@@ -122,7 +133,7 @@ suspend fun ComposeUiTest.listToBookmarksFlow(fakes: FlowFakes) {
     assertEquals(listOf("B"), fakes.bookmarks.bookmarks.value.map { it.animal.desertionNo })
 }
 
-/** T2: 필터 — 고양이 + 공고중 → 검색하기 → 목록 칩에 "고양이"·"공고중", Fake의 마지막 검색 조건이 그 값. */
+/** T2: 필터 — 고양이 + 공고중 → 검색하기 → 목록의 고양이·공고중 칩이 켜지고, Fake의 마지막 검색 조건이 그 값. */
 @OptIn(ExperimentalTestApi::class)
 suspend fun ComposeUiTest.filterFlow(fakes: FlowFakes) {
     fakes.animals.results.value = listOf3()
@@ -132,15 +143,11 @@ suspend fun ComposeUiTest.filterFlow(fakes: FlowFakes) {
     awaitTag(TestTags.choice("state", NoticeState.NOTICE)).performScrollTo().performClick()
     awaitTag(TestTags.FILTER_APPLY).performClick()
 
-    val cat = getString(Res.string.kind_cat)
-    val notice = getString(Res.string.state_notice)
-    awaitCondition("칩에 고양이") {
-        onAllNodes(hasText(cat) and hasAnyAncestor(hasTestTag(TestTags.SUMMARY_CHIPS)))
+    awaitCondition("고양이 칩이 골라짐") {
+        onAllNodes(hasTestTag(TestTags.quickKind(AnimalKind.CAT)) and isSelected())
             .fetchSemanticsNodes().isNotEmpty()
     }
-    onNode(
-        hasText(notice) and hasAnyAncestor(hasTestTag(TestTags.SUMMARY_CHIPS))
-    ).assertIsDisplayed()
+    onNodeWithTag(TestTags.QUICK_NOTICING).assertIsOn()
     val last = fakes.animals.searchCalls.last()
     assertEquals(AnimalKind.CAT, last.kind)
     assertEquals(NoticeState.NOTICE, last.state)
@@ -241,11 +248,17 @@ suspend fun ComposeUiTest.detailTitleTwoColumnFlow(fakes: FlowFakes) {
     }
 }
 
+/** 열린 표시가 있는 카드 — 목록 위 축종 칩도 `selected`를 쓰므로 카드 태그로 가른다. */
+private fun isSelectedCard() = SemanticsMatcher("선택된 카드") {
+    it.config.getOrNull(SemanticsProperties.Selected) == true &&
+        it.config.getOrNull(SemanticsProperties.TestTag).orEmpty().startsWith(TestTags.card(""))
+}
+
 /** T5(D7): 두 칸(1280)에서 연 카드만 `selected`, 다른 카드로 바꾸면 표시도 옮겨 간다. */
 @OptIn(ExperimentalTestApi::class)
 suspend fun ComposeUiTest.openedCardMarkFlow(fakes: FlowFakes) {
     fakes.animals.results.value = listOf3()
-    val selected = SemanticsMatcher.expectValue(SemanticsProperties.Selected, true)
+    val selected = isSelectedCard()
 
     awaitTag(TestTags.card("B")).performClick()
     awaitCondition("B가 열린 카드로 표시됨") {
@@ -268,7 +281,7 @@ suspend fun ComposeUiTest.openedCardMarkFlow(fakes: FlowFakes) {
 @OptIn(ExperimentalTestApi::class)
 suspend fun ComposeUiTest.noMarkOnPhoneFlow(fakes: FlowFakes) {
     fakes.animals.results.value = listOf3()
-    val selected = SemanticsMatcher.expectValue(SemanticsProperties.Selected, true)
+    val selected = isSelectedCard()
 
     awaitTag(TestTags.card("B")).performClick()
     awaitTag(TestTags.DETAIL_BOOKMARK)
@@ -284,7 +297,7 @@ suspend fun ComposeUiTest.sortMenuSelectedFlow(fakes: FlowFakes) {
     fakes.animals.results.value = listOf3()
     awaitTag(TestTags.card("A"))
 
-    onNode(hasContentDescription(getString(Res.string.action_sort))).performClick()
+    awaitTag(TestTags.SORT_BUTTON).performClick()
     val latest = getString(Res.string.sort_latest)
     awaitCondition("정렬 메뉴") { onAllNodes(hasText(latest)).fetchSemanticsNodes().isNotEmpty() }
     onNode(hasText(latest)).assertIsSelected()
@@ -336,27 +349,30 @@ private fun assertNear(a: Dp, b: Dp, what: String) {
 }
 
 /**
- * T9(3e E8, R4): 요약 칩의 클릭 동작 이름 — 조건 칩 "조건 바꾸기", 마감 임박순 칩 "최신순으로 바꾸기". 칩마다 클릭 동작이
- * 하나(안쪽 노드에 따로 없다)이고, 이름 있는 그 동작이 실제로 정렬을 바꾼다.
+ * T9(3e E8, R4): 조건 줄은 누르는 자리가 하나이고 그 동작 이름이 "조건 바꾸기"다. 마감 임박순이면 공고중 칩이 켜져 있고,
+ * 끄면 최신순으로 돌아간다.
  */
 @OptIn(ExperimentalTestApi::class)
-suspend fun ComposeUiTest.summaryChipActionLabelFlow(fakes: FlowFakes) {
+suspend fun ComposeUiTest.conditionRowFlow(fakes: FlowFakes) {
     fakes.animals.results.value = listOf3().copy(sort = SortOrder.CLOSING_SOON)
-    val changeFilter = getString(Res.string.empty_change_filter)
-    val toLatest = getString(Res.string.a11y_sort_to_latest)
-    val sortChipText = getString(Res.string.sort_closing_soon)
-    val inChips = hasAnyAncestor(hasTestTag(TestTags.SUMMARY_CHIPS))
+    val row = awaitTag(TestTags.CONDITION_ROW).fetchSemanticsNode()
+    assertEquals(
+        getString(Res.string.empty_change_filter),
+        row.config.getOrNull(SemanticsActions.OnClick)?.label
+    )
+    assertTrue(
+        onAllNodes(
+            hasClickAction() and hasAnyAncestor(hasTestTag(TestTags.CONDITION_ROW)),
+            useUnmergedTree = true
+        ).fetchSemanticsNodes().isEmpty(),
+        "조건 줄 안에 누르는 자리가 또 있다"
+    )
 
-    awaitCondition("마감 임박순 칩") {
-        onAllNodes(hasText(sortChipText) and inChips).fetchSemanticsNodes().isNotEmpty()
+    awaitCondition("공고중 칩이 켜짐") {
+        onAllNodes(hasTestTag(TestTags.QUICK_NOTICING) and isOn())
+            .fetchSemanticsNodes().isNotEmpty()
     }
-    // 칩: 공고중 · 최근 1개월 · 마감 임박순 — 클릭 노드는 칩마다 하나(병합 전 트리에서도)
-    val clickNodes = onAllNodes(hasClickAction() and inChips, useUnmergedTree = true)
-        .fetchSemanticsNodes()
-    val labels = clickNodes.map { it.config.getOrNull(SemanticsActions.OnClick)?.label }
-    assertEquals(listOf(changeFilter, changeFilter, toLatest), labels)
-
-    onNode(hasText(sortChipText) and inChips).performSemanticsAction(SemanticsActions.OnClick)
+    onNodeWithTag(TestTags.QUICK_NOTICING).performClick()
     awaitCondition("최신순으로 바뀜") { fakes.animals.sortCalls.lastOrNull() == SortOrder.LATEST }
 }
 
@@ -697,7 +713,7 @@ suspend fun ComposeUiTest.photoPagerKeepsPagingAfterPaneShrinkFlow(fakes: FlowFa
     val first = getString(Res.string.photo_a11y, 1, 2, "")
     val second = getString(Res.string.photo_a11y, 2, 2, "")
 
-    awaitTag(TestTags.card("P")).performClick()
+    openByCardText("P")
     awaitCondition("두 칸 상세의 사진 1/2") {
         onAllNodes(
             hasContentDescription(first, substring = true)
@@ -807,7 +823,7 @@ suspend fun ComposeUiTest.photoPageKeptAcrossColumnChangeFlow(fakes: FlowFakes) 
     val texts = photoTexts(2)
     val first = texts[0]
 
-    awaitTag(TestTags.card("P")).performClick()
+    openByCardText("P")
     awaitCondition("상세 사진 1/2") {
         onAllNodes(
             hasContentDescription(first, substring = true)
@@ -860,6 +876,9 @@ suspend fun ComposeUiTest.statusMessagesLiveRegionFlow(fakes: FlowFakes) {
     }
     fakes.animals.results.value = listOf3().copy(totalCount = 200, pageNo = 1, hasMore = true)
     val failed = getString(Res.string.list_load_more_failed)
+    // 끝 행은 화면 아래에 있어 내려야 만들어진다
+    awaitCondition("다음 쪽 실패") { fakes.animals.results.value.errorId == 2L }
+    onNodeWithTag(TestTags.ANIMAL_GRID).performScrollToNode(hasText(failed))
     awaitCondition("끝 행 실패 문장") { onAllNodes(hasText(failed)).fetchSemanticsNodes().isNotEmpty() }
     assertTrue(isPoliteLiveText(failed), "끝 행 실패 문장이 polite 라이브 영역이 아니다")
 }
@@ -893,7 +912,7 @@ suspend fun ComposeUiTest.detailPhotoButtonsFlow(fakes: FlowFakes) {
         hasContentDescription(getString(Res.string.action_previous_photo)) and hasClickAction()
     val next = hasContentDescription(getString(Res.string.action_next_photo)) and hasClickAction()
 
-    awaitTag(TestTags.card("P")).performClick()
+    openByCardText("P")
     awaitCondition("상세 사진 1/2") { isCurrentPhoto(texts, 0) }
     onNode(previous).assertIsNotEnabled()
 
@@ -922,7 +941,7 @@ suspend fun ComposeUiTest.viewerPhotoButtonsFlow(fakes: FlowFakes) {
     val firstCounter = getString(Res.string.photo_counter, 1, 2)
     val secondCounter = getString(Res.string.photo_counter, 2, 2)
 
-    awaitTag(TestTags.card("P")).performClick()
+    openByCardText("P")
     awaitCondition("상세 사진 1/2") { isCurrentPhoto(texts, 0) }
     onNode(hasContentDescription(texts[0], substring = true)).performClick()
     awaitCondition("뷰어 1 / 2") {
@@ -1202,7 +1221,7 @@ suspend fun ComposeUiTest.twoPaneHiddenAfterRefreshFlow(fakes: FlowFakes) {
 
 /**
  * T23(5d): 필터 화면 — 상태 전체에서 체크 줄 "사망으로 끝난 공고도 보기"는 꺼져 있고 누를 수 있다 → 공고중이면 비활성 +
- * 안내 글 → 전체 → 켬 → [검색하기] → 마지막 검색 조건에 켬, 목록 칩 "사망 포함".
+ * 안내 글 → 전체 → 켬 → [검색하기] → 마지막 검색 조건에 켬, 목록 조건 줄에 "사망 포함".
  */
 @OptIn(ExperimentalTestApi::class)
 suspend fun ComposeUiTest.includeDeathsFilterFlow(fakes: FlowFakes) {
@@ -1240,5 +1259,7 @@ suspend fun ComposeUiTest.includeDeathsFilterFlow(fakes: FlowFakes) {
     awaitCondition("검색 조건 켬") {
         fakes.animals.searchCalls.lastOrNull()?.includeEndedByDeath == true
     }
-    awaitCondition("목록 칩 $chip") { onAllNodes(hasText(chip)).fetchSemanticsNodes().isNotEmpty() }
+    awaitCondition("조건 줄에 $chip") {
+        onAllNodes(hasText(chip, substring = true)).fetchSemanticsNodes().isNotEmpty()
+    }
 }

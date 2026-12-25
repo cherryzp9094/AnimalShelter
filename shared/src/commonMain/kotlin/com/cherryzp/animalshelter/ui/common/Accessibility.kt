@@ -11,8 +11,11 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
@@ -38,7 +41,12 @@ private val FullCorner = 100.dp
  * M3 기본 초점 표시(10% 색 층)는 바탕과 거의 구별되지 않는다. **누르는 modifier보다 앞에** 둔다.
  */
 @Composable
-private fun Modifier.focusRing(corner: Dp, gap: Dp, color: Color): Modifier {
+private fun Modifier.focusRing(
+    corner: Dp,
+    gap: Dp,
+    color: Color,
+    bottomCorner: Dp = corner,
+): Modifier {
     var focused by remember { mutableStateOf(false) }
     val visible = focused && LocalInputModeManager.current.inputMode == InputMode.Keyboard
     return onFocusChanged { focused = it.isFocused }.drawWithContent {
@@ -47,12 +55,17 @@ private fun Modifier.focusRing(corner: Dp, gap: Dp, color: Color): Modifier {
         val stroke = FocusRingWidth.toPx()
         val inset = gap.toPx() + stroke / 2f // 선의 가운데까지
         val ring = Size(size.width + inset * 2f, size.height + inset * 2f)
-        val radius = (corner.toPx() + inset).coerceIn(0f, ring.minDimension / 2f)
-        drawRoundRect(
+        fun radius(of: Dp) = CornerRadius((of.toPx() + inset).coerceIn(0f, ring.minDimension / 2f))
+        val outline = RoundRect(
+            rect = Rect(Offset(-inset, -inset), ring),
+            topLeft = radius(corner),
+            topRight = radius(corner),
+            bottomRight = radius(bottomCorner),
+            bottomLeft = radius(bottomCorner)
+        )
+        drawPath(
+            path = Path().apply { addRoundRect(outline) },
             color = color,
-            topLeft = Offset(-inset, -inset),
-            size = ring,
-            cornerRadius = CornerRadius(radius),
             style = Stroke(width = stroke)
         )
     }
@@ -60,8 +73,8 @@ private fun Modifier.focusRing(corner: Dp, gap: Dp, color: Color): Modifier {
 
 /** 카드·칩·버튼 둘레의 초점 링. [corner]를 안 주면 양 끝이 둥근 모양(버튼). */
 @Composable
-fun Modifier.outerFocusRing(corner: Dp = FullCorner): Modifier =
-    focusRing(corner, OutsideGap, MaterialTheme.colorScheme.secondary)
+fun Modifier.outerFocusRing(corner: Dp = FullCorner, bottomCorner: Dp = corner): Modifier =
+    focusRing(corner, OutsideGap, MaterialTheme.colorScheme.secondary, bottomCorner)
 
 /** 누름 칸 안쪽의 초점 링. [corner]를 안 주면 동그라미(아이콘 버튼). 사진 뷰어처럼 바탕이 검으면 [color]를 준다. */
 @Composable

@@ -7,6 +7,8 @@ import com.cherryzp.animalshelter.resources.Res
 import com.cherryzp.animalshelter.resources.age_under_two_months
 import com.cherryzp.animalshelter.resources.age_under_two_months_short
 import com.cherryzp.animalshelter.resources.age_year
+import com.cherryzp.animalshelter.resources.card_received
+import com.cherryzp.animalshelter.resources.card_received_year
 import com.cherryzp.animalshelter.resources.neuter_no
 import com.cherryzp.animalshelter.resources.neuter_unknown
 import com.cherryzp.animalshelter.resources.neuter_yes
@@ -145,7 +147,43 @@ fun Animal.shelterLine(): String? = listOfNotNull(
 ).joinToString(PART_SEPARATOR).ifEmpty { null }
 
 /**
- * 카드 접근성 한 문장(브리핑 P10, 06 6절): 제목 부분 · 보호소 줄 · (1열 카드면) 발견 장소 · 상태 ·
+ * 카드 3행의 지역: 관할 기관 이름을 짧게 줄인다. 도 이름은 뺀다("경상남도 사천시" → "사천시"). 특별시·광역시는
+ * 구 이름만으로 어디인지 모르므로 앞에 짧은 이름을 둔다("부산광역시 수영구" → "부산 수영구"). 시군구가 없으면
+ * 시도 이름(제주·세종은 짧게).
+ */
+fun Animal.regionText(): String? {
+    val parts = shelter.orgName.collapseSpaces()?.split(' ') ?: return null
+    val sido = parts.first()
+    val rest = parts.drop(1).joinToString(" ")
+    // 제주·세종은 시군구 없이 오는 일이 많다. 긴 원문이면 카드 한 줄을 넘긴다
+    if (rest.isEmpty()) return SHORT_SIDO_NAMES[sido] ?: sido
+    if (sido == MERGED_JEONNAM_GWANGJU) return if (rest.endsWith("구")) "광주 $rest" else rest
+    val city = METROPOLITAN_SUFFIXES.firstOrNull { sido.endsWith(it) }
+    return when {
+        city != null -> "${sido.removeSuffix(city)} $rest"
+        sido.endsWith("도") -> rest
+        else -> "$sido $rest"
+    }
+}
+
+/** 전남과 광주를 합친 이름 — 구는 광주에만 있다. */
+private const val MERGED_JEONNAM_GWANGJU = "전남광주통합특별시"
+
+private val METROPOLITAN_SUFFIXES = listOf("특별자치시", "특별시", "광역시")
+
+/** 카드 3행의 접수 날짜: "12월 20일 접수", 올해가 아니면 연도까지. */
+fun Animal.receivedText(today: LocalDate): UiText? {
+    val date = happenDate ?: return null
+    val month = date.month.number
+    return if (date.year == today.year) {
+        uiText(Res.string.card_received, month, date.day)
+    } else {
+        uiText(Res.string.card_received_year, date.year, month, date.day)
+    }
+}
+
+/**
+ * 카드 접근성 한 문장(브리핑 P10, 06 6절): 제목 부분 · 보호소 줄 · 접수 날짜 · (1열 카드면) 발견 장소 · 상태 ·
  * (북마크면) 북마크됨을 ", "로 잇는다. 보호소 줄의 " · "는 띄어쓰기로 읽는다. 빈 것은 뺀다.
  */
 fun cardA11ySentence(
@@ -154,10 +192,14 @@ fun cardA11ySentence(
     status: String,
     bookmarked: String?,
     happenPlace: String? = null,
+    received: String? = null,
 ): String = buildList {
     addAll(title)
     shelterLine?.let { add(it.replace(PART_SEPARATOR, " ")) }
+    received?.let { add(it) }
     happenPlace?.let { add(it) }
     add(status)
     bookmarked?.let { add(it) }
 }.map { it.trim() }.filter { it.isNotEmpty() }.joinToString(", ")
+
+private val SHORT_SIDO_NAMES = mapOf("제주특별자치도" to "제주", "세종특별자치시" to "세종")

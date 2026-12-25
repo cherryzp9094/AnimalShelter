@@ -76,7 +76,7 @@ class UiFlowTest {
 
     /** T9 요약 칩의 클릭 동작 이름과 동작 하나(3e E8). */
     @Test
-    fun t9SummaryChipsHaveActionLabels() = runFlowTest { summaryChipActionLabelFlow(it) }
+    fun t9ConditionRowHasActionLabel() = runFlowTest { conditionRowFlow(it) }
 
     /** T10 폰 가로 목록 상단 바는 끌면 숨고 올리면 나오며, 조건이 바뀌면 펼쳐진다(4a N4). */
     @Test

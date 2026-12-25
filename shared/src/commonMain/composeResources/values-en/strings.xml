@@ -15,7 +15,6 @@
     <string name="action_cancel">Cancel</string>
     <string name="action_bookmarks">Bookmarks</string>
     <string name="action_filter">Filters</string>
-    <string name="action_sort">Sort</string>
     <string name="action_bookmark_add">Add bookmark</string>
     <string name="action_bookmark_remove">Remove bookmark</string>
     <string name="action_view_bookmarks">View bookmarks</string>
@@ -24,7 +23,19 @@
     <string name="sort_latest">Newest</string>
     <string name="sort_closing_soon">Closing soon</string>
     <string name="sort_too_many">Too many notices to sort. Narrow by region or species.</string>
-    <string name="filter_none">All</string>
+    <string name="title_list">Shelter animals</string>
+    <string name="quick_kind_all">All animals</string>
+    <string name="condition_line">Showing: %1$s</string>
+    <string name="condition_change">Change</string>
+    <string name="condition_all_regions">Nationwide</string>
+    <string name="sort_button">Sort: %1$s</string>
+    <string name="card_received">taken in %1$d/%2$d</string>
+    <string name="card_received_year">taken in %2$d/%3$d/%1$d</string>
+    <string name="photo_none">No photo</string>
+    <string name="photo_failed">Photo didn’t load</string>
+    <string name="photo_retry">Try again</string>
+    <string name="a11y_photo_retry">Load the photo again</string>
+    <string name="photos_failing">Photos aren’t loading. You can still read the notices.</string>
     <string name="chip_include_deaths">Incl. deaths</string>
     <string name="date_default">Last month</string>
     <string name="date_range">%1$s – %2$s</string>
@@ -54,7 +65,6 @@
     </plurals>
     <string name="a11y_ends_today">Notice ends today</string>
     <string name="a11y_bookmarked">Bookmarked</string>
-    <string name="a11y_sort_to_latest">Switch to newest</string>
     <string name="a11y_loading">Loading</string>
     <string name="sex_male">Male</string>
     <string name="sex_female">Female</string>

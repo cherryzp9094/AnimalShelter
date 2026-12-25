@@ -104,10 +104,10 @@ class AnimalCardMappingTest {
     }
 
     @Test
-    fun `2열은 품종·사실·보호소까지, 색상·특징·발견 장소 없음`() {
+    fun `2열은 품종·사실·지역·접수일까지, 색상·특징·발견 장소 없음`() {
         val ui = card(testAnimal())
         assertEquals(
-            listOf(CardRow.BREED, CardRow.FACTS, CardRow.SHELTER),
+            listOf(CardRow.BREED, CardRow.FACTS, CardRow.PLACE_DATE),
             ui.visibleRows(ListLayout.GRID)
         )
     }
@@ -119,7 +119,7 @@ class AnimalCardMappingTest {
             listOf(
                 CardRow.BREED,
                 CardRow.FACTS,
-                CardRow.SHELTER,
+                CardRow.PLACE_DATE,
                 CardRow.APPEARANCE,
                 CardRow.HAPPEN_PLACE
             ),
@@ -136,8 +136,8 @@ class AnimalCardMappingTest {
         val ui = card(
             testAnimal(kindName = null).copy(color = null, specialMark = ".", happenPlace = " ")
         )
-        assertEquals(listOf(CardRow.FACTS, CardRow.SHELTER), ui.visibleRows(ListLayout.LARGE))
-        assertEquals(listOf(CardRow.FACTS, CardRow.SHELTER), ui.visibleRows(ListLayout.GRID))
+        assertEquals(listOf(CardRow.FACTS, CardRow.PLACE_DATE), ui.visibleRows(ListLayout.LARGE))
+        assertEquals(listOf(CardRow.FACTS, CardRow.PLACE_DATE), ui.visibleRows(ListLayout.GRID))
     }
 
     @Test

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -56,7 +57,7 @@ fun CenteredLoading(modifier: Modifier = Modifier) {
 
 /**
  * 결과가 비었을 때의 한 화면. [primaryLabel]은 채운 버튼, [secondaryLabel]은 외곽선 버튼(없으면 숨김).
- * 큰 글자에서도 잘리지 않게 세로로 스크롤된다.
+ * 큰 글자에서도 잘리지 않게 세로로 스크롤된다. 이미 스크롤되는 목록 안에 넣을 때는 [scroll]을 끈다(화면을 채우지도 않는다).
  */
 @Composable
 fun FullScreenMessage(
@@ -67,9 +68,14 @@ fun FullScreenMessage(
     onPrimary: () -> Unit = {},
     secondaryLabel: String? = null,
     onSecondary: () -> Unit = {},
+    scroll: Boolean = true,
 ) {
     Box(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        modifier = if (scroll) {
+            modifier.fillMaxSize().verticalScroll(rememberScrollState())
+        } else {
+            modifier.fillMaxWidth()
+        },
         contentAlignment = Alignment.Center
     ) {
         Column(

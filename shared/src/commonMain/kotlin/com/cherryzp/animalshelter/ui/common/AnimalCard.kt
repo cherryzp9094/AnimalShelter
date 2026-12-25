@@ -24,6 +24,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -53,9 +56,11 @@ private const val TWO_LINE_FONT_SCALE = 1.3f
 
 /**
  * 카드 하나가 두 형태를 그린다(03 2.1 표, 브리핑 A10, 중간 검토 F1). 글자는 두 형태 모두 1행 품종 / 2행 성별 · 나이 ·
- * 체중 / 3행 보호소 줄. [ListLayout.LARGE] 1열(확대형)만 4행 색상 · 특징(2줄)과 5행 발견 장소를 더한다 — 2열은
+ * 체중 / 3행 지역 · 접수 날짜. [ListLayout.LARGE] 1열(확대형)만 4행 색상 · 특징(2줄)과 5행 발견 장소를 더한다 — 2열은
  * 글자 폭이 136~160dp라 그 문장을 넣지 않는다(상세에서 본다). 카드 전체가 접근성 한 문장(P10), 북마크 버튼은 따로
  * 초점을 받는다.
+ *
+ * 카드에 바탕을 두지 않는다: 둥근 사진 아래 글이 화면 바탕에 바로 놓인다.
  *
  * @param selected 두 칸 이상에서 이 카드가 상세 칸에 열려 있다(3d D7) — 2dp `primary` 테두리 + `selected` 의미
  */
@@ -67,10 +72,12 @@ fun AnimalCard(
     onBookmarkClick: () -> Unit,
     modifier: Modifier = Modifier,
     selected: Boolean = false,
+    onPhotoResult: (loaded: Boolean) -> Unit = {},
 ) {
     val large = layout == ListLayout.LARGE
     val typography = MaterialTheme.typography
     val facts = ui.facts.map { it.resolve() }
+    val received = ui.received?.resolve()
     val appearance = ui.appearance.map { it.resolve() }
     val savedInfo = ui.savedInfo?.resolve()
     val a11y = cardA11ySentence(
@@ -78,21 +85,24 @@ fun AnimalCard(
         shelterLine = ui.shelterLine,
         status = ui.status.a11y.resolve(),
         bookmarked = if (ui.isBookmarked) stringResource(Res.string.a11y_bookmarked) else null,
-        happenPlace = if (large) ui.happenPlace else null
+        happenPlace = if (large) ui.happenPlace else null,
+        received = received
     ).let { if (savedInfo != null) "$it, $savedInfo" else it }
     val twoLines = !large && LocalDensity.current.fontScale >= TWO_LINE_FONT_SCALE
 
+    val photoCorner = if (large) LargePhotoCorner else PhotoCorner
     Card(
         onClick = onClick,
-        shape = RoundedCornerShape(CardCorner),
+        shape = RoundedCornerShape(photoCorner, photoCorner, TextCorner, TextCorner),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onSurface
         ),
         elevation = CardDefaults.cardElevation(),
         border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
         modifier = modifier
             // 선택 표시(안쪽 2dp primary, D7)와 같이 보일 수 있다
-            .outerFocusRing(CardCorner)
+            .outerFocusRing(photoCorner, TextCorner)
             .testTag(TestTags.card(ui.desertionNo))
             .semantics(mergeDescendants = true) {
                 contentDescription = a11y
@@ -104,54 +114,71 @@ fun AnimalCard(
             AnimalImage(
                 url = ui.photoUrl,
                 frame = PhotoFrame.CARD,
-                modifier = Modifier.fillMaxWidth().height(photoHeight).clearAndSetSemantics {}
+                showDrawing = !ui.endedByDeath,
+                onLoadResult = onPhotoResult,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(photoHeight)
+                    .clip(RoundedCornerShape(photoCorner))
             )
+            // 사진 없는 칸은 어두운 테마에서 배지 바탕과 색이 가깝다 — 가는 크림색 선으로 가른다
+            val outline = MaterialTheme.extendedColors.noticing.container
+            val onDarkCell = ui.photoUrl == null &&
+                MaterialTheme.colorScheme.surface.luminance() < 0.5f
             StatusBadge(
                 status = ui.status,
                 textStyle = if (large) typography.labelMedium else typography.labelSmall,
+                border = if (onDarkCell) BorderStroke(1.dp, outline) else null,
                 modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(8.dp)
+                    .align(Alignment.BottomStart)
+                    .padding(12.dp)
                     .clearAndSetSemantics {}
             )
             BookmarkButton(
                 bookmarked = ui.isBookmarked,
                 onClick = onBookmarkClick,
-                modifier = Modifier.align(
-                    Alignment.TopEnd
-                ).testTag(TestTags.cardBookmark(ui.desertionNo))
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 8.dp, end = 8.dp)
+                    .testTag(TestTags.cardBookmark(ui.desertionNo))
             )
         }
         Column(
             verticalArrangement = Arrangement.spacedBy(2.dp),
-            modifier = Modifier.padding(if (large) 16.dp else 12.dp).clearAndSetSemantics {}
+            modifier = Modifier
+                .padding(horizontal = if (large) 8.dp else 6.dp)
+                .padding(top = 10.dp, bottom = 6.dp)
+                .clearAndSetSemantics {}
         ) {
             ui.visibleRows(layout).forEach { row ->
                 when (row) {
                     CardRow.BREED -> Text(
                         text = ui.breed.orEmpty(),
-                        style = if (large) typography.titleLarge else typography.titleMedium,
+                        style = if (large) typography.headlineSmall else typography.titleMedium,
                         maxLines = if (twoLines) 2 else 1,
                         overflow = TextOverflow.Ellipsis
                     )
 
                     CardRow.FACTS -> Text(
-                        text = facts.joinToString(PART_SEPARATOR),
+                        text = facts.joinToString(PART_SEPARATOR).keepWords(),
                         style = (if (large) typography.bodyMedium else typography.bodySmall)
                             .copy(fontFeatureSettings = TABULAR_NUMBERS),
-                        maxLines = if (twoLines) 2 else 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
 
-                    CardRow.SHELTER -> Text(
-                        text = ui.shelterLine.orEmpty(),
-                        style = if (large) typography.bodyMedium else typography.bodySmall,
-                        maxLines = 1,
+                    CardRow.PLACE_DATE -> Text(
+                        text = listOfNotNull(ui.region, received)
+                            .joinToString(PART_SEPARATOR).keepWords(),
+                        style = (if (large) typography.bodyMedium else typography.bodySmall)
+                            .copy(fontFeatureSettings = TABULAR_NUMBERS),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
 
                     CardRow.APPEARANCE -> Text(
-                        text = appearance.joinToString(PART_SEPARATOR),
+                        text = appearance.joinToString(PART_SEPARATOR).keepWords(),
                         style = typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
@@ -159,7 +186,7 @@ fun AnimalCard(
                     )
 
                     CardRow.SAVED_INFO -> Text(
-                        text = savedInfo.orEmpty(),
+                        text = savedInfo.orEmpty().keepWords(),
                         style = typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
@@ -232,5 +259,9 @@ fun BookmarkButton(bookmarked: Boolean, onClick: () -> Unit, modifier: Modifier 
     }
 }
 
-/** 카드 모서리 — 초점 링도 여기에 맞춘다(M1). */
-private val CardCorner = 12.dp
+/** 사진 모서리(2열·1열) — 초점 링의 위쪽도 여기에 맞춘다(M1). */
+private val PhotoCorner = 36.dp
+private val LargePhotoCorner = 44.dp
+
+/** 글이 있는 카드 아래쪽 모서리. 크면 마지막 줄의 첫 글자가 잘린다. */
+private val TextCorner = 12.dp

@@ -11,7 +11,9 @@ import com.cherryzp.animalshelter.data.repository.LoadState
 import com.cherryzp.animalshelter.data.repository.SearchResults
 import com.cherryzp.animalshelter.data.repository.SettingsRepository
 import com.cherryzp.animalshelter.di.AppConfig
+import com.cherryzp.animalshelter.model.AnimalKind
 import com.cherryzp.animalshelter.model.ListLayout
+import com.cherryzp.animalshelter.model.NoticeState
 import com.cherryzp.animalshelter.model.SearchFilter
 import com.cherryzp.animalshelter.model.SortOrder
 import com.cherryzp.animalshelter.model.seoulTodayStream
@@ -55,7 +57,7 @@ private const val ABOUT_COUNT_FROM = 1000
 
 /**
  * 목록 화면(03 2.1, 브리핑 3a A6~A16). 결과는 [AnimalRepository]의 앱 범위 스트림이고(D8), 이 ViewModel은
- * 그것을 카드·칩·헤더·끝 행·빈/오류 상태로 바꾼다. 탐색은 모른다(화면 콜백). 일회성 안내도 상태(`message`).
+ * 그것을 카드·조건 요약·헤더·끝 행·빈/오류 상태로 바꾼다. 탐색은 모른다(화면 콜백). 일회성 안내도 상태(`message`).
  *
  * - 첫 검색: 결과를 한 번도 받지 않았으면 마지막 조건(없으면 기본)으로(A16). 코드표 Repository는 받지 않는다.
  * - 마지막 조건 저장: 결과를 **받는 데 성공한** 조건이 저장값과 다르면 저장(필터·칩 어디서 바꿔도 한곳에서).
@@ -154,8 +156,39 @@ class AnimalListViewModel(
         viewModelScope.launch { animals.setSort(order) }
     }
 
-    /** 정렬 칩(마감 임박순)을 누르면 최신순으로. */
-    fun onSortChipClicked() = onSortSelected(SortOrder.LATEST)
+    /** 빠른 축종 칩: 나머지 조건은 두고 축종만 바꾼다. 품종은 축종에 딸려 있어 비운다. */
+    fun onQuickKind(kind: AnimalKind?) {
+        val filter = results.value.filter
+        if (filter.kind == kind) return
+        search(filter.copy(kind = kind, kindCode = null, kindName = null))
+    }
+
+    /**
+     * 공고중 칩을 켜고 끈다. 마감 임박순은 공고중만 모으는 정렬이라, 그때 끄면 최신순으로도 돌아간다 — 그러지 않으면
+     * 칩을 눌러도 그대로 켜져 있다.
+     */
+    fun onToggleNoticing() {
+        val r = results.value
+        val closingSoon = (r.pendingSort ?: r.sort) == SortOrder.CLOSING_SOON
+        when {
+            closingSoon -> {
+                onSortSelected(SortOrder.LATEST)
+                // 이어지는 검색이 정렬 전환을 대신한다(목표 정렬로 검색한다, R2)
+                if (r.filter.state != NoticeState.ALL) {
+                    search(r.filter.copy(state = NoticeState.ALL))
+                }
+            }
+
+            r.filter.state == NoticeState.NOTICE -> search(r.filter.copy(state = NoticeState.ALL))
+
+            else -> search(r.filter.copy(state = NoticeState.NOTICE))
+        }
+    }
+
+    private fun search(filter: SearchFilter) {
+        local.update { it.copy(lastAction = LastAction.SEARCH) }
+        viewModelScope.launch { animals.search(filter) }
+    }
 
     fun onToggleLayout() {
         viewModelScope.launch {
@@ -284,8 +317,15 @@ class AnimalListViewModel(
         val hasItems = r.items.isNotEmpty()
         val waitingFirst = !hasItems &&
             (r.loading != LoadState.IDLE || (r.fetchedAt == null && r.error == null))
+        // 누른 칩이 바로 바뀌어 보이게, 전환 중이면 목표 정렬로 적는다
+        val targetSort = r.pendingSort ?: r.sort
         return AnimalListUiState(
-            chips = summaryChips(r.filter, r.sort, today),
+            quickFilter = QuickFilter(
+                kind = r.filter.kind,
+                noticing = r.filter.state == NoticeState.NOTICE ||
+                    targetSort == SortOrder.CLOSING_SOON
+            ),
+            condition = conditionParts(r.filter, targetSort, today),
             sort = r.sort,
             pendingSort = r.pendingSort,
             layout = layout,

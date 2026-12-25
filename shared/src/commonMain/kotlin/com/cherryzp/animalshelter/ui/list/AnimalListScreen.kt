@@ -21,7 +21,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,6 +38,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.cherryzp.animalshelter.model.AnimalKind
+import com.cherryzp.animalshelter.model.SearchFilter
 import com.cherryzp.animalshelter.model.SortOrder
 import com.cherryzp.animalshelter.resources.Res
 import com.cherryzp.animalshelter.resources.a11y_loading
@@ -53,7 +54,6 @@ import com.cherryzp.animalshelter.resources.list_end_month
 import com.cherryzp.animalshelter.resources.list_total_count
 import com.cherryzp.animalshelter.ui.common.AnimalCardUi
 import com.cherryzp.animalshelter.ui.common.AnimalGrid
-import com.cherryzp.animalshelter.ui.common.CenteredLoading
 import com.cherryzp.animalshelter.ui.common.FullScreenMessage
 import com.cherryzp.animalshelter.ui.common.MessageAction
 import com.cherryzp.animalshelter.ui.common.MessageSnackbarEffect
@@ -68,7 +68,6 @@ import com.cherryzp.animalshelter.ui.common.statusMessage
 import com.cherryzp.animalshelter.ui.common.uiText
 import com.cherryzp.animalshelter.ui.preview.PreviewData
 import com.cherryzp.animalshelter.ui.theme.AnimalShelterTheme
-import com.cherryzp.animalshelter.ui.theme.TABULAR_NUMBERS
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import org.jetbrains.compose.resources.stringResource
@@ -98,7 +97,8 @@ fun AnimalListScreen(
         onRetry = viewModel::onRetry,
         onNearEnd = viewModel::onNearEnd,
         onSortSelected = viewModel::onSortSelected,
-        onSortChipClicked = viewModel::onSortChipClicked,
+        onQuickKind = viewModel::onQuickKind,
+        onToggleNoticing = viewModel::onToggleNoticing,
         onToggleLayout = viewModel::onToggleLayout,
         onToggleBookmark = viewModel::onToggleBookmark,
         onMessageShown = viewModel::onMessageShown,
@@ -121,7 +121,8 @@ fun AnimalListScreen(
     onRetry: () -> Unit,
     onNearEnd: () -> Unit,
     onSortSelected: (SortOrder) -> Unit,
-    onSortChipClicked: () -> Unit,
+    onQuickKind: (AnimalKind?) -> Unit,
+    onToggleNoticing: () -> Unit,
     onToggleLayout: () -> Unit,
     onToggleBookmark: (desertionNo: String) -> Unit,
     onMessageShown: (id: Long) -> Unit,
@@ -179,9 +180,7 @@ fun AnimalListScreen(
         topBar = {
             ListTopBar(
                 layout = state.layout,
-                checkedSort = state.pendingSort ?: state.sort,
                 onOpenFilter = onOpenFilter,
-                onSortSelected = onSortSelected,
                 onToggleLayout = onToggleLayout,
                 onOpenBookmarks = onOpenBookmarks,
                 onRefresh = { onRefresh(false) },
@@ -198,65 +197,35 @@ fun AnimalListScreen(
             bottom = innerPadding.calculateBottomPadding()
         )
         Box(Modifier.fillMaxSize().padding(top = innerPadding.calculateTopPadding())) {
-            val fullScreen = state.fullScreen
-            when {
-                state.isInitialLoading -> CenteredLoading()
-
-                fullScreen is FullScreenState.Empty -> FullScreenMessage(
-                    text = stringResource(
-                        if (state.isDefaultDateWindow) {
-                            Res.string.empty_results_month
-                        } else {
-                            Res.string.empty_results
-                        }
-                    ),
-                    primaryLabel = stringResource(Res.string.empty_change_filter),
-                    onPrimary = onOpenFilter,
-                    modifier = Modifier.padding(outer)
-                )
-
-                fullScreen is FullScreenState.Error -> FullScreenMessage(
-                    text = fullScreen.text.resolve(),
-                    primaryLabel = stringResource(Res.string.action_retry).takeIf {
-                        fullScreen.canRetry
-                    },
-                    onPrimary = onRetry,
-                    secondaryLabel = stringResource(Res.string.action_view_bookmarks),
-                    onSecondary = onOpenBookmarks,
-                    modifier = Modifier.padding(outer)
-                )
-
-                else -> PullToRefreshBox(
-                    isRefreshing = state.refreshIndicator == RefreshIndicator.PULL,
-                    onRefresh = { onRefresh(true) },
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    AnimalGrid(
-                        items = state.items,
-                        layout = state.layout,
-                        onCardClick = onOpenAnimal,
-                        onBookmarkClick = { onToggleBookmark(it.desertionNo) },
-                        state = gridState,
-                        contentPadding = outer,
-                        selectedDesertionNo = selectedDesertionNo,
-                        header = {
-                            listHeader(
+            // 첫 로딩·빈 결과·오류도 목록 머리 아래에 보인다 — 조건을 바로 고칠 수 있고, 칩의 초점도 남는다
+            TouchPullToRefresh(
+                isRefreshing = state.refreshIndicator == RefreshIndicator.PULL,
+                onRefresh = { onRefresh(true) },
+                modifier = Modifier.fillMaxSize()
+            ) {
+                AnimalGrid(
+                    items = state.items,
+                    layout = state.layout,
+                    onCardClick = onOpenAnimal,
+                    onBookmarkClick = { onToggleBookmark(it.desertionNo) },
+                    state = gridState,
+                    contentPadding = outer,
+                    selectedDesertionNo = selectedDesertionNo,
+                    header = {
+                        wideItem("list_header") {
+                            ListHeader(
                                 state = state,
-                                onChipClick = { chip ->
-                                    if (chip.target ==
-                                        ChipTarget.SORT_LATEST
-                                    ) {
-                                        onSortChipClicked()
-                                    } else {
-                                        onOpenFilter()
-                                    }
-                                }
+                                onQuickKind = onQuickKind,
+                                onToggleNoticing = onToggleNoticing,
+                                onOpenFilter = onOpenFilter,
+                                onSortSelected = onSortSelected
                             )
-                        },
-                        footer = { listFooter(state.footer, state.isDefaultDateWindow, onRetry) },
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
+                        }
+                        listBody(state, onOpenFilter, onRetry, onOpenBookmarks)
+                    },
+                    footer = { listFooter(state.footer, state.isDefaultDateWindow, onRetry) },
+                    modifier = Modifier.fillMaxSize()
+                )
             }
             if (state.refreshIndicator == RefreshIndicator.BAR) {
                 LinearProgressIndicator(
@@ -268,20 +237,58 @@ fun AnimalListScreen(
     }
 }
 
-/** 그리드 머리: 요약 칩(목록과 함께 스크롤, A7) + 결과 헤더(A8). 둘 다 전체 폭. */
-private fun LazyGridScope.listHeader(state: AnimalListUiState, onChipClick: (SummaryChip) -> Unit) {
-    item(key = "chips", span = { GridItemSpan(maxLineSpan) }, contentType = "chips") {
-        SummaryChipRow(chips = state.chips, onChipClick = onChipClick)
-    }
-    state.header?.let { header ->
-        item(key = "header", span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
-            Text(
-                text = header.resolve(),
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFeatureSettings = TABULAR_NUMBERS
+/** 전체 폭을 쓰는 그리드 항목. */
+private fun LazyGridScope.wideItem(key: String, content: @Composable () -> Unit) {
+    item(key = key, span = { GridItemSpan(maxLineSpan) }, contentType = key) { content() }
+}
+
+/** 카드가 없을 때 목록 머리 아래: 첫 로딩 / 빈 결과 / 오류. */
+private fun LazyGridScope.listBody(
+    state: AnimalListUiState,
+    onOpenFilter: () -> Unit,
+    onRetry: () -> Unit,
+    onOpenBookmarks: () -> Unit,
+) {
+    val fullScreen = state.fullScreen
+    when {
+        state.isInitialLoading -> wideItem("loading") {
+            Box(
+                Modifier.fillMaxWidth().padding(vertical = 96.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(
+                    Modifier.progressName(stringResource(Res.string.a11y_loading))
+                )
+            }
+        }
+
+        fullScreen is FullScreenState.Empty -> wideItem("empty") {
+            FullScreenMessage(
+                text = stringResource(
+                    if (state.isDefaultDateWindow) {
+                        Res.string.empty_results_month
+                    } else {
+                        Res.string.empty_results
+                    }
                 ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 4.dp)
+                primaryLabel = stringResource(Res.string.empty_change_filter),
+                onPrimary = onOpenFilter,
+                scroll = false,
+                modifier = Modifier.padding(vertical = 24.dp)
+            )
+        }
+
+        fullScreen is FullScreenState.Error -> wideItem("error") {
+            FullScreenMessage(
+                text = fullScreen.text.resolve(),
+                primaryLabel = stringResource(Res.string.action_retry).takeIf {
+                    fullScreen.canRetry
+                },
+                onPrimary = onRetry,
+                secondaryLabel = stringResource(Res.string.action_view_bookmarks),
+                onSecondary = onOpenBookmarks,
+                scroll = false,
+                modifier = Modifier.padding(vertical = 24.dp)
             )
         }
     }
@@ -354,7 +361,8 @@ private fun PreviewList(state: AnimalListUiState) {
             onRetry = {},
             onNearEnd = {},
             onSortSelected = {},
-            onSortChipClicked = {},
+            onQuickKind = {},
+            onToggleNoticing = {},
             onToggleLayout = {},
             onToggleBookmark = {},
             onMessageShown = {},
@@ -368,8 +376,8 @@ private fun PreviewList(state: AnimalListUiState) {
 private fun AnimalListDataPreview() {
     PreviewList(
         AnimalListUiState(
-            chips = summaryChips(
-                com.cherryzp.animalshelter.model.SearchFilter(),
+            condition = conditionParts(
+                SearchFilter(),
                 SortOrder.LATEST,
                 PreviewData.today
             ),

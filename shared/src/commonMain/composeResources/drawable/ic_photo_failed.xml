@@ -1,0 +1,13 @@
+<!-- 사진을 못 받음: 금 간 사진(직접 그림) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="60dp"
+    android:height="60dp"
+    android:viewportWidth="60"
+    android:viewportHeight="60">
+  <path
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2.6"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"
+      android:pathData="M27,46L15,46Q11,46 11,42L11,18Q11,14 15,14L31,14L26,25L33,32L27,46M38,14L45,14Q49,14 49,18L49,42Q49,46 45,46L35,46L40,33L33,25L38,14"/>
+</vector>
