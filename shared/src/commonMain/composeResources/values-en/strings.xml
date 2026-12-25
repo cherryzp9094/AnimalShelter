@@ -230,7 +230,9 @@
     <string name="photo_a11y">Photo %1$d of %2$d: %3$s</string>
     <string name="action_call">Call</string>
     <string name="title_bookmarks">Bookmarks</string>
-    <string name="empty_bookmarks">You haven’t bookmarked any animals yet.</string>
+    <string name="empty_bookmarks">No bookmarks yet.</string>
+    <string name="empty_bookmarks_hint">Tap the bookmark on a photo to keep it here.</string>
+    <string name="action_show_list">Show list</string>
     <string name="bookmark_saved_info">Saved info from %1$s</string>
     <string name="bookmarks_recovered">Couldn’t read your bookmarks, so the list was reset.</string>
     <string name="title_shelter">Shelter</string>
@@ -291,4 +293,42 @@
     <string name="endpoint_relay">Relay %1$s</string>
     <string name="endpoint_fixture">Fixture (no network)</string>
     <string name="setting_endpoint_hint">Applies from the next request.</string>
+
+    <!-- 오류·느린 연결에서 다음 할 일 -->
+    <string name="action_official_site">Open official site</string>
+    <string name="loading_slow">Your connection is slow. Still loading.</string>
+    <string name="list_collecting_notices">Collecting posted notices.</string>
+    <string name="bookmark_save_blocked">Couldn’t save the bookmark. If this is a private window, open the page in a regular one.</string>
+    <string name="action_copy_link">Copy link</string>
+
+    <!-- 문의·개인정보 안내. 내용은 webApp의 privacy.html과 같게 둔다 -->
+    <string name="about_maker">Made by an independent developer (non-profit)</string>
+    <string name="about_contact">Contact and corrections</string>
+    <string name="title_contact">Contact</string>
+    <string name="title_privacy">Privacy</string>
+    <string name="detail_report">Tell us if something is wrong</string>
+    <string name="contact_shelter_title">If a notice is wrong</string>
+    <string name="contact_shelter_body">Shelters write and correct the notices. Please call the shelter at the number on the notice first. Once they correct it, the change shows up here too.</string>
+    <string name="contact_service_title">To reach this service</string>
+    <string name="contact_service_body">If a screen looks wrong or a photo should be taken down, please send an email.</string>
+    <string name="contact_notice_no">Notice no. %1$s</string>
+    <string name="action_write_mail">Write email</string>
+    <string name="action_copy_mail">Copy address</string>
+    <string name="contact_copied">Email address copied.</string>
+    <string name="contact_mail_subject">Animal Shelter: contact</string>
+    <string name="contact_mail_subject_notice">Animal Shelter: notice %1$s</string>
+    <string name="privacy_maker_title">Who made this</string>
+    <string name="privacy_maker_body">An independent developer made this as a non-profit project. It is not run by the government or by a shelter.</string>
+    <string name="privacy_collect_title">What we don’t collect</string>
+    <string name="privacy_collect_body">We don’t collect your name, phone number or location. There is no sign-in, advertising or visitor analytics.</string>
+    <string name="privacy_device_title">What stays on this device</string>
+    <string name="privacy_device_body">Bookmarks and settings are stored only on this device. Clearing the browser or app data removes them.</string>
+    <string name="privacy_network_title">What is processed when you connect</string>
+    <string name="privacy_network_body">Cloudflare processes your IP address to deliver pages and notices and to stop excessive requests. This service keeps no access logs of its own.</string>
+    <string name="privacy_leave_title">When you leave for another service</string>
+    <string name="privacy_leave_body">Phone, map and official site buttons take you to those services. Their own privacy terms apply there.</string>
+    <string name="privacy_source_title">Where the notices come from</string>
+    <string name="privacy_source_body">Notices are public data from the national animal protection system run by the Animal and Plant Quarantine Agency (Ministry of Agriculture, Food and Rural Affairs). They may differ from reality, so please check with the shelter.</string>
+    <string name="privacy_remove_title">Wrong information or photos to take down</string>
+    <string name="privacy_remove_body">Please use Contact. The shelter is the one that corrects the original notice.</string>
 </resources>

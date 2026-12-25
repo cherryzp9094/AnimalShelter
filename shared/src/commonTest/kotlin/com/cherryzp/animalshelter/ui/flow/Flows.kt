@@ -67,8 +67,10 @@ import com.cherryzp.animalshelter.resources.action_next_photo
 import com.cherryzp.animalshelter.resources.action_previous_photo
 import com.cherryzp.animalshelter.resources.action_undo
 import com.cherryzp.animalshelter.resources.chip_include_deaths
+import com.cherryzp.animalshelter.resources.contact_shelter_title
 import com.cherryzp.animalshelter.resources.detail_hidden
 import com.cherryzp.animalshelter.resources.detail_placeholder
+import com.cherryzp.animalshelter.resources.detail_report
 import com.cherryzp.animalshelter.resources.disclaimer
 import com.cherryzp.animalshelter.resources.empty_bookmarks
 import com.cherryzp.animalshelter.resources.empty_change_filter
@@ -1289,4 +1291,26 @@ suspend fun ComposeUiTest.moreFiltersFlow(fakes: FlowFakes) {
     awaitCondition("검색 조건 수컷") { fakes.animals.searchCalls.lastOrNull()?.sex == Sex.MALE }
     awaitTag(TestTags.OPEN_FILTER).performClick()
     awaitTag(TestTags.choice("sex", Sex.MALE))
+}
+
+/** T25: 상세 → "정보가 다르면 알려 주세요" → 공고 번호가 채워진 문의 화면 → 뒤로 → 상세. */
+@OptIn(ExperimentalTestApi::class)
+suspend fun ComposeUiTest.reportFromDetailFlow(fakes: FlowFakes) {
+    fakes.animals.results.value = listOf3()
+    val report = getString(Res.string.detail_report)
+    val section = getString(Res.string.contact_shelter_title)
+
+    awaitTag(TestTags.card("A")).performClick()
+    awaitCondition("상세의 알리기 버튼") {
+        onAllNodes(hasText(report) and hasClickAction()).fetchSemanticsNodes().isNotEmpty()
+    }
+    onNode(hasText(report) and hasClickAction()).performScrollTo().performClick()
+    awaitCondition("문의 화면") {
+        onAllNodes(hasText(section)).fetchSemanticsNodes().isNotEmpty()
+    }
+    onNode(hasContentDescription(getString(Res.string.action_back))).performClick()
+    awaitCondition("상세로 돌아옴") {
+        onAllNodes(hasText(section)).fetchSemanticsNodes().isEmpty() &&
+            onAllNodes(hasText(report)).fetchSemanticsNodes().isNotEmpty()
+    }
 }

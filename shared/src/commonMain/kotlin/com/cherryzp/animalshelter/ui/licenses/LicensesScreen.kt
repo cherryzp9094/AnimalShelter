@@ -50,6 +50,7 @@ import com.cherryzp.animalshelter.resources.license_web_only
 import com.cherryzp.animalshelter.resources.licenses_intro
 import com.cherryzp.animalshelter.ui.common.PART_SEPARATOR
 import com.cherryzp.animalshelter.ui.common.TestTags
+import com.cherryzp.animalshelter.ui.common.TopBarTitle
 import com.cherryzp.animalshelter.ui.common.innerFocusRing
 import com.cherryzp.animalshelter.ui.common.outerFocusRing
 import com.cherryzp.animalshelter.ui.common.progressName
@@ -82,10 +83,7 @@ fun LicensesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        stringResource(Res.string.about_licenses),
-                        modifier = Modifier.semantics { heading() }
-                    )
+                    TopBarTitle(stringResource(Res.string.about_licenses))
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack, modifier = Modifier.innerFocusRing()) {

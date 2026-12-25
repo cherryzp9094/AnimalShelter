@@ -8,6 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import com.cherryzp.animalshelter.resources.Res
+import com.cherryzp.animalshelter.resources.action_copy_link
 import com.cherryzp.animalshelter.resources.action_retry
 import com.cherryzp.animalshelter.resources.action_undo
 import com.cherryzp.animalshelter.resources.action_view_bookmarks
@@ -57,4 +58,5 @@ fun MessageAction.labelRes(): StringResource = when (this) {
     MessageAction.RETRY -> Res.string.action_retry
     MessageAction.UNDO -> Res.string.action_undo
     MessageAction.VIEW_BOOKMARKS -> Res.string.action_view_bookmarks
+    MessageAction.COPY_LINK -> Res.string.action_copy_link
 }

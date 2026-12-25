@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -41,8 +42,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cherryzp.animalshelter.model.AnimalKind
 import com.cherryzp.animalshelter.model.SearchFilter
 import com.cherryzp.animalshelter.model.SortOrder
+import com.cherryzp.animalshelter.platform.ExternalActions
 import com.cherryzp.animalshelter.resources.Res
 import com.cherryzp.animalshelter.resources.a11y_loading
+import com.cherryzp.animalshelter.resources.action_official_site
 import com.cherryzp.animalshelter.resources.action_retry
 import com.cherryzp.animalshelter.resources.action_view_bookmarks
 import com.cherryzp.animalshelter.resources.empty_change_filter
@@ -57,10 +60,13 @@ import com.cherryzp.animalshelter.ui.common.AnimalGrid
 import com.cherryzp.animalshelter.ui.common.FullScreenMessage
 import com.cherryzp.animalshelter.ui.common.MessageAction
 import com.cherryzp.animalshelter.ui.common.MessageSnackbarEffect
+import com.cherryzp.animalshelter.ui.common.OFFICIAL_SITE_URL
+import com.cherryzp.animalshelter.ui.common.SlowText
 import com.cherryzp.animalshelter.ui.common.listTopBarScrollBehavior
 import com.cherryzp.animalshelter.ui.common.outerFocusRing
 import com.cherryzp.animalshelter.ui.common.pluralText
 import com.cherryzp.animalshelter.ui.common.progressName
+import com.cherryzp.animalshelter.ui.common.rememberIsSlow
 import com.cherryzp.animalshelter.ui.common.rememberPaneLazyGridState
 import com.cherryzp.animalshelter.ui.common.resetToTop
 import com.cherryzp.animalshelter.ui.common.resolve
@@ -102,7 +108,16 @@ fun AnimalListScreen(
         onToggleLayout = viewModel::onToggleLayout,
         onToggleBookmark = viewModel::onToggleBookmark,
         onMessageShown = viewModel::onMessageShown,
-        onMessageAction = viewModel::onMessageAction,
+        onMessageAction = { action, id ->
+            val link = state.message?.link
+            viewModel.onMessageAction(action, id)
+            if (action == MessageAction.COPY_LINK && link != null) {
+                viewModel.onLinkCopied(ExternalActions.copyText(link))
+            }
+        },
+        onOpenOfficialSite = {
+            viewModel.onExternalActionResult(ExternalActions.openUrl(OFFICIAL_SITE_URL))
+        },
         modifier = modifier,
         selectedDesertionNo = selectedDesertionNo
     )
@@ -128,6 +143,7 @@ fun AnimalListScreen(
     onMessageShown: (id: Long) -> Unit,
     onMessageAction: (action: MessageAction, id: Long) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenOfficialSite: () -> Unit = {},
     selectedDesertionNo: String? = null,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -221,9 +237,22 @@ fun AnimalListScreen(
                                 onSortSelected = onSortSelected
                             )
                         }
-                        listBody(state, onOpenFilter, onRetry, onOpenBookmarks)
+                        listBody(
+                            state = state,
+                            onOpenFilter = onOpenFilter,
+                            onRetry = onRetry,
+                            onOpenOfficialSite = onOpenOfficialSite,
+                            onOpenBookmarks = onOpenBookmarks
+                        )
                     },
-                    footer = { listFooter(state.footer, state.isDefaultDateWindow, onRetry) },
+                    footer = {
+                        listFooter(
+                            footer = state.footer,
+                            isDefaultDateWindow = state.isDefaultDateWindow,
+                            onRetry = onRetry,
+                            onOpenOfficialSite = onOpenOfficialSite
+                        )
+                    },
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -247,19 +276,13 @@ private fun LazyGridScope.listBody(
     state: AnimalListUiState,
     onOpenFilter: () -> Unit,
     onRetry: () -> Unit,
+    onOpenOfficialSite: () -> Unit,
     onOpenBookmarks: () -> Unit,
 ) {
     val fullScreen = state.fullScreen
     when {
         state.isInitialLoading -> wideItem("loading") {
-            Box(
-                Modifier.fillMaxWidth().padding(vertical = 96.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(
-                    Modifier.progressName(stringResource(Res.string.a11y_loading))
-                )
-            }
+            FirstLoading(onOpenBookmarks)
         }
 
         fullScreen is FullScreenState.Empty -> wideItem("empty") {
@@ -281,10 +304,15 @@ private fun LazyGridScope.listBody(
         fullScreen is FullScreenState.Error -> wideItem("error") {
             FullScreenMessage(
                 text = fullScreen.text.resolve(),
-                primaryLabel = stringResource(Res.string.action_retry).takeIf {
-                    fullScreen.canRetry
-                },
-                onPrimary = onRetry,
+                // 다시 불러도 소용없는 오류면 같은 공고를 볼 수 있는 곳으로
+                primaryLabel = stringResource(
+                    if (fullScreen.canRetry) {
+                        Res.string.action_retry
+                    } else {
+                        Res.string.action_official_site
+                    }
+                ),
+                onPrimary = if (fullScreen.canRetry) onRetry else onOpenOfficialSite,
                 secondaryLabel = stringResource(Res.string.action_view_bookmarks),
                 onSecondary = onOpenBookmarks,
                 scroll = false,
@@ -294,11 +322,34 @@ private fun LazyGridScope.listBody(
     }
 }
 
-/** 그리드 끝 행(A11, F7): 받는 중 / 마지막 / 다음 페이지 실패(+ 다시 시도할 수 있으면 버튼). */
+/** 첫 로딩. 느리면 진행 표시 아래에 한 문장과, 기다리는 동안 볼 수 있는 북마크. */
+@Composable
+private fun FirstLoading(onOpenBookmarks: () -> Unit) {
+    val slow = rememberIsSlow()
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 96.dp, bottom = 48.dp)
+    ) {
+        CircularProgressIndicator(
+            Modifier.progressName(stringResource(Res.string.a11y_loading))
+        )
+        if (slow) {
+            SlowText(Modifier.padding(top = 24.dp))
+            TextButton(
+                onClick = onOpenBookmarks,
+                modifier = Modifier.outerFocusRing().heightIn(min = 48.dp)
+            ) { Text(stringResource(Res.string.action_view_bookmarks)) }
+        }
+    }
+}
+
+/** 그리드 끝 행(A11, F7): 받는 중 / 마지막 / 다음 페이지 실패(+ 다시 시도, 소용없으면 공식 사이트). */
 private fun LazyGridScope.listFooter(
     footer: ListFooter,
     isDefaultDateWindow: Boolean,
     onRetry: () -> Unit,
+    onOpenOfficialSite: () -> Unit,
 ) {
     if (footer == ListFooter.None) return
     item(key = "footer", span = { GridItemSpan(maxLineSpan) }, contentType = "footer") {
@@ -335,10 +386,19 @@ private fun LazyGridScope.listFooter(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.statusMessage()
                     )
-                    if (footer.canRetry) {
-                        TextButton(onClick = onRetry, modifier = Modifier.outerFocusRing()) {
-                            Text(stringResource(Res.string.action_retry))
-                        }
+                    TextButton(
+                        onClick = if (footer.canRetry) onRetry else onOpenOfficialSite,
+                        modifier = Modifier.outerFocusRing().heightIn(min = 48.dp)
+                    ) {
+                        Text(
+                            stringResource(
+                                if (footer.canRetry) {
+                                    Res.string.action_retry
+                                } else {
+                                    Res.string.action_official_site
+                                }
+                            )
+                        )
                     }
                 }
 

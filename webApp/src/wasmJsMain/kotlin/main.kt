@@ -67,7 +67,9 @@ fun main() {
             // 웹은 디버그 항목이 없어 화면에 나오지 않는다(브리핑 B2)
             relayBaseUrl = WebConfig.RELAY_BASE_URL,
             // 공유 링크(4a S4): 같은 origin 배포면 그 origin, 로컬 개발은 /a가 있는 중계 주소
-            shareBaseUrl = WebConfig.RELAY_BASE_URL.ifEmpty { locationOrigin() }
+            shareBaseUrl = WebConfig.RELAY_BASE_URL.ifEmpty { locationOrigin() },
+            contactEmail = WebConfig.CONTACT_EMAIL,
+            isWeb = true
         )
     )
     // 시작 스택은 Compose보다 먼저 정한다(기록의 state 또는 해시, 브리핑 W3)

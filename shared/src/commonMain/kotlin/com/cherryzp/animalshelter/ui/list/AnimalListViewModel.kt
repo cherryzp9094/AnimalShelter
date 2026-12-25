@@ -16,12 +16,15 @@ import com.cherryzp.animalshelter.model.ListLayout
 import com.cherryzp.animalshelter.model.NoticeState
 import com.cherryzp.animalshelter.model.SearchFilter
 import com.cherryzp.animalshelter.model.SortOrder
+import com.cherryzp.animalshelter.model.isEndedByDeath
 import com.cherryzp.animalshelter.model.seoulTodayStream
 import com.cherryzp.animalshelter.model.showsEndedByDeath
+import com.cherryzp.animalshelter.platform.CopyFeedback
 import com.cherryzp.animalshelter.resources.Res
 import com.cherryzp.animalshelter.resources.bookmark_added
 import com.cherryzp.animalshelter.resources.bookmark_removed
-import com.cherryzp.animalshelter.resources.bookmark_save_failed
+import com.cherryzp.animalshelter.resources.external_open_failed
+import com.cherryzp.animalshelter.resources.list_collecting_notices
 import com.cherryzp.animalshelter.resources.list_load_more_failed
 import com.cherryzp.animalshelter.resources.list_noticing_count
 import com.cherryzp.animalshelter.resources.list_total_count
@@ -30,9 +33,11 @@ import com.cherryzp.animalshelter.ui.bookmarks.RecoveryNotice
 import com.cherryzp.animalshelter.ui.common.MessageAction
 import com.cherryzp.animalshelter.ui.common.MessageIds
 import com.cherryzp.animalshelter.ui.common.UiMessage
+import com.cherryzp.animalshelter.ui.common.UiText
 import com.cherryzp.animalshelter.ui.common.canRetry
 import com.cherryzp.animalshelter.ui.common.clearIfShown
 import com.cherryzp.animalshelter.ui.common.formatCount
+import com.cherryzp.animalshelter.ui.common.linkCopied
 import com.cherryzp.animalshelter.ui.common.pluralText
 import com.cherryzp.animalshelter.ui.common.toCardUi
 import com.cherryzp.animalshelter.ui.common.toUiText
@@ -223,7 +228,10 @@ class AnimalListViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                showMessage(messages.create(uiText(Res.string.bookmark_save_failed)))
+                val link = config.shareLink(desertionNo).takeIf {
+                    animal?.isEndedByDeath() == false
+                }
+                showMessage(messages.bookmarkSaveFailed(config.isWeb, link))
             }
         }
     }
@@ -240,6 +248,16 @@ class AnimalListViewModel(
     fun onMessageAction(action: MessageAction, id: Long) {
         onMessageShown(id)
         if (action == MessageAction.RETRY) onRetry()
+    }
+
+    /** 공식 사이트를 열지 못했으면 안내. */
+    fun onExternalActionResult(opened: Boolean) {
+        if (!opened) showMessage(messages.create(uiText(Res.string.external_open_failed)))
+    }
+
+    /** [MessageAction.COPY_LINK]의 결과. */
+    fun onLinkCopied(feedback: CopyFeedback) {
+        messages.linkCopied(feedback)?.let(::showMessage)
     }
 
     private fun loadMore() {
@@ -329,19 +347,10 @@ class AnimalListViewModel(
             sort = r.sort,
             pendingSort = r.pendingSort,
             layout = layout,
-            header = r.totalCount?.let {
-                if (r.sort == SortOrder.CLOSING_SOON) {
-                    uiText(Res.string.list_noticing_count, formatCount(it))
-                } else {
-                    // 받은 쪽에서 뺀 사망 종료만큼 줄인다 — 보이는 카드 수보다 작아지지 않는다(5d)
-                    val shown = (it - r.hidden.size).coerceAtLeast(r.items.size)
-                    // 아직 받지 않은 쪽의 사망 종료는 셀 수 없다 — 큰 수는 어림으로 적는다
-                    if (r.hasMore && !r.filter.showsEndedByDeath && shown >= ABOUT_COUNT_FROM) {
-                        uiText(Res.string.list_total_count_about, formatCount(shown / 100 * 100))
-                    } else {
-                        pluralText(Res.plurals.list_total_count, shown, formatCount(shown))
-                    }
-                }
+            header = if (r.pendingSort == SortOrder.CLOSING_SOON) {
+                uiText(Res.string.list_collecting_notices)
+            } else {
+                r.countText()
             },
             items = r.items.map { it.toCardUi(today, endpoint, it.desertionNo in bookmarked) },
             isInitialLoading = waitingFirst,
@@ -380,5 +389,21 @@ class AnimalListViewModel(
             isDefaultDateWindow = r.filter.dateFrom == null && r.filter.dateTo == null,
             queryKey = "${r.sort.name}|${r.filter}"
         )
+    }
+
+    /** 결과 수. 마감 임박순은 공고중만 센다. */
+    private fun SearchResults.countText(): UiText? {
+        val total = totalCount ?: return null
+        if (sort == SortOrder.CLOSING_SOON) {
+            return uiText(Res.string.list_noticing_count, formatCount(total))
+        }
+        // 받은 쪽에서 뺀 사망 종료만큼 줄인다 — 보이는 카드 수보다 작아지지 않는다(5d)
+        val shown = (total - hidden.size).coerceAtLeast(items.size)
+        // 아직 받지 않은 쪽의 사망 종료는 셀 수 없다 — 큰 수는 어림으로 적는다
+        return if (hasMore && !filter.showsEndedByDeath && shown >= ABOUT_COUNT_FROM) {
+            uiText(Res.string.list_total_count_about, formatCount(shown / 100 * 100))
+        } else {
+            pluralText(Res.plurals.list_total_count, shown, formatCount(shown))
+        }
     }
 }

@@ -51,6 +51,7 @@ import com.cherryzp.animalshelter.platform.ExternalActions
 import com.cherryzp.animalshelter.resources.Res
 import com.cherryzp.animalshelter.resources.action_back
 import com.cherryzp.animalshelter.resources.action_call
+import com.cherryzp.animalshelter.resources.action_official_site
 import com.cherryzp.animalshelter.resources.action_open_map
 import com.cherryzp.animalshelter.resources.action_retry
 import com.cherryzp.animalshelter.resources.action_shelter_notices
@@ -68,6 +69,7 @@ import com.cherryzp.animalshelter.resources.shelter_limited_info
 import com.cherryzp.animalshelter.resources.title_shelter
 import com.cherryzp.animalshelter.ui.common.CenteredLoading
 import com.cherryzp.animalshelter.ui.common.MessageSnackbarEffect
+import com.cherryzp.animalshelter.ui.common.OFFICIAL_SITE_URL
 import com.cherryzp.animalshelter.ui.common.PART_SEPARATOR
 import com.cherryzp.animalshelter.ui.common.RowFocusCorner
 import com.cherryzp.animalshelter.ui.common.copyOnLongPress
@@ -115,6 +117,9 @@ fun ShelterInfoScreen(
         },
         onCopyAddress = { viewModel.onCopyResult(ExternalActions.copyText(it)) },
         onMessageShown = viewModel::onMessageShown,
+        onOpenOfficialSite = {
+            viewModel.onExternalActionResult(ExternalActions.openUrl(OFFICIAL_SITE_URL))
+        },
         modifier = modifier
     )
 }
@@ -135,6 +140,7 @@ fun ShelterInfoScreen(
     onCopyAddress: (String) -> Unit,
     onMessageShown: (id: Long) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenOfficialSite: () -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -183,6 +189,7 @@ fun ShelterInfoScreen(
             ShelterBody(
                 state = state,
                 onRetry = onRetry,
+                onOpenOfficialSite = onOpenOfficialSite,
                 onShowNotices = onShowNotices,
                 onDial = onDial,
                 onOpenMap = onOpenMap,
@@ -200,6 +207,7 @@ fun ShelterInfoScreen(
 private fun ShelterBody(
     state: ShelterInfoUiState,
     onRetry: () -> Unit,
+    onOpenOfficialSite: () -> Unit,
     onShowNotices: () -> Unit,
     onDial: (String) -> Unit,
     onOpenMap: (MapTarget) -> Unit,
@@ -214,10 +222,19 @@ private fun ShelterBody(
         state.error?.let { error ->
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 NoticeBanner(error.resolve())
-                if (state.canRetry) {
-                    OutlinedButton(onClick = onRetry, modifier = Modifier.outerFocusRing()) {
-                        Text(stringResource(Res.string.action_retry))
-                    }
+                OutlinedButton(
+                    onClick = if (state.canRetry) onRetry else onOpenOfficialSite,
+                    modifier = Modifier.outerFocusRing()
+                ) {
+                    Text(
+                        stringResource(
+                            if (state.canRetry) {
+                                Res.string.action_retry
+                            } else {
+                                Res.string.action_official_site
+                            }
+                        )
+                    )
                 }
             }
         }

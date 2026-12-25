@@ -81,6 +81,7 @@ import com.cherryzp.animalshelter.resources.action_back
 import com.cherryzp.animalshelter.resources.action_call
 import com.cherryzp.animalshelter.resources.action_call_shelter
 import com.cherryzp.animalshelter.resources.action_go_to_list
+import com.cherryzp.animalshelter.resources.action_official_site
 import com.cherryzp.animalshelter.resources.action_other_animals
 import com.cherryzp.animalshelter.resources.action_retry
 import com.cherryzp.animalshelter.resources.action_share
@@ -104,6 +105,7 @@ import com.cherryzp.animalshelter.ui.common.FullScreenMessage
 import com.cherryzp.animalshelter.ui.common.LocalReducedMotion
 import com.cherryzp.animalshelter.ui.common.MessageAction
 import com.cherryzp.animalshelter.ui.common.MessageSnackbarEffect
+import com.cherryzp.animalshelter.ui.common.OFFICIAL_SITE_URL
 import com.cherryzp.animalshelter.ui.common.PART_SEPARATOR
 import com.cherryzp.animalshelter.ui.common.TestTags
 import com.cherryzp.animalshelter.ui.common.WordText
@@ -161,6 +163,7 @@ fun AnimalDetailScreen(
     onOpenPhoto: (PhotoViewerKey) -> Unit,
     onOpenShelter: (ShelterInfoKey) -> Unit,
     onGoToList: () -> Unit,
+    onOpenContact: (noticeNo: String?) -> Unit,
     modifier: Modifier = Modifier,
     fromLink: Boolean = false,
 ) {
@@ -194,7 +197,17 @@ fun AnimalDetailScreen(
         },
         onCopyAddress = { viewModel.onCopyResult(ExternalActions.copyText(it)) },
         onMessageShown = viewModel::onMessageShown,
-        onMessageAction = viewModel::onMessageAction,
+        onMessageAction = { action, id ->
+            val link = state.message?.link
+            viewModel.onMessageAction(action, id)
+            if (action == MessageAction.COPY_LINK && link != null) {
+                viewModel.onLinkCopied(ExternalActions.copyText(link))
+            }
+        },
+        onOpenOfficialSite = {
+            viewModel.onExternalActionResult(ExternalActions.openUrl(OFFICIAL_SITE_URL))
+        },
+        onOpenContact = { onOpenContact(detail?.noticeNo) },
         onShare = {
             val url = state.shareUrl
             if (detail != null && title != null && url != null) {
@@ -226,6 +239,8 @@ fun AnimalDetailScreen(
     onMessageAction: (action: MessageAction, id: Long) -> Unit,
     modifier: Modifier = Modifier,
     onShare: () -> Unit = {},
+    onOpenOfficialSite: () -> Unit = {},
+    onOpenContact: () -> Unit = {},
     fromLink: Boolean = false,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -331,6 +346,7 @@ fun AnimalDetailScreen(
                     onDial = onDial,
                     onOpenMap = onOpenMap,
                     onCopyAddress = onCopyAddress,
+                    onOpenContact = onOpenContact,
                     fromLink = showBack && fromLink
                 )
 
@@ -348,9 +364,14 @@ fun AnimalDetailScreen(
 
                 error != null -> FullScreenMessage(
                     text = error.resolve(),
-                    primaryLabel = stringResource(Res.string.action_retry)
-                        .takeIf { state.canRetry },
-                    onPrimary = onRetry
+                    primaryLabel = stringResource(
+                        if (state.canRetry) {
+                            Res.string.action_retry
+                        } else {
+                            Res.string.action_official_site
+                        }
+                    ),
+                    onPrimary = if (state.canRetry) onRetry else onOpenOfficialSite
                 )
 
                 else -> CenteredLoading()
@@ -559,6 +580,7 @@ private fun DetailContent(
     onDial: (String) -> Unit,
     onOpenMap: (MapTarget) -> Unit,
     onCopyAddress: (String) -> Unit,
+    onOpenContact: () -> Unit,
     fromLink: Boolean,
 ) {
     val photoTitle = detail.titleParts.map { it.resolve() }.joinToString(PART_SEPARATOR)
@@ -614,7 +636,11 @@ private fun DetailContent(
                 onOpenShelter = onOpenShelter
             )
             SummaryGrid(detail)
-            DetailSectionsBody(detail, showTraits = traitsCut || detail.hasMoreTraits)
+            DetailSectionsBody(
+                detail = detail,
+                showTraits = traitsCut || detail.hasMoreTraits,
+                onOpenContact = onOpenContact
+            )
         }
         val banner: @Composable () -> Unit = {
             if (fromLink) {

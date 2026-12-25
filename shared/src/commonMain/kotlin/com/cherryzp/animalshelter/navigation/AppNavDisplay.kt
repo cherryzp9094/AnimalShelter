@@ -36,16 +36,20 @@ import androidx.navigation3.ui.defaultPredictivePopTransitionSpec
 import androidx.navigation3.ui.defaultTransitionSpec
 import androidx.savedstate.serialization.SavedStateConfiguration
 import com.cherryzp.animalshelter.data.api.toBasicString
+import com.cherryzp.animalshelter.di.AppConfig
 import com.cherryzp.animalshelter.ui.bookmarks.BookmarkListScreen
 import com.cherryzp.animalshelter.ui.common.LocalReducedMotion
 import com.cherryzp.animalshelter.ui.detail.AnimalDetailScreen
 import com.cherryzp.animalshelter.ui.detail.DetailPlaceholder
 import com.cherryzp.animalshelter.ui.filter.FilterScreen
+import com.cherryzp.animalshelter.ui.info.ContactScreen
+import com.cherryzp.animalshelter.ui.info.PrivacyScreen
 import com.cherryzp.animalshelter.ui.licenses.LicensesScreen
 import com.cherryzp.animalshelter.ui.list.AnimalListScreen
 import com.cherryzp.animalshelter.ui.photo.PhotoViewerScreen
 import com.cherryzp.animalshelter.ui.settings.SettingsScreen
 import com.cherryzp.animalshelter.ui.shelter.ShelterInfoScreen
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -162,6 +166,7 @@ private fun AppNavDisplay(
                     onOpenPhoto = { backStack.add(it) },
                     onOpenShelter = { backStack.add(it) },
                     onGoToList = { backStack.popToList() },
+                    onOpenContact = { backStack.add(ContactKey(it)) },
                     // 목록·북마크에서 열면 접수일이나 북마크 표시가 있다. 둘 다 없으면 주소로 들어온 것이다
                     fromLink = key.happenDate == null && !key.fromBookmarks
                 )
@@ -170,11 +175,26 @@ private fun AppNavDisplay(
                 SettingsScreen(
                     viewModel = koinViewModel(),
                     onBack = { backStack.removeLastOrNull() },
-                    onOpenLicenses = { backStack.add(LicensesKey) }
+                    onOpenLicenses = { backStack.add(LicensesKey) },
+                    onOpenContact = { backStack.add(ContactKey()) },
+                    onOpenPrivacy = { backStack.add(PrivacyKey) }
                 )
             }
             entry<LicensesKey> {
                 LicensesScreen(onBack = { backStack.removeLastOrNull() })
+            }
+            entry<ContactKey> { key ->
+                ContactScreen(
+                    email = koinInject<AppConfig>().contactEmail.orEmpty(),
+                    noticeNo = key.noticeNo,
+                    onBack = { backStack.removeLastOrNull() }
+                )
+            }
+            entry<PrivacyKey> {
+                PrivacyScreen(
+                    onBack = { backStack.removeLastOrNull() },
+                    onOpenContact = { backStack.add(ContactKey()) }
+                )
             }
             entry<FilterKey> {
                 FilterScreen(viewModel = koinViewModel(), onBack = { backStack.removeLastOrNull() })

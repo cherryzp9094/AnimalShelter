@@ -6,9 +6,11 @@ import com.cherryzp.animalshelter.resources.Res
 import com.cherryzp.animalshelter.resources.about_licenses
 import com.cherryzp.animalshelter.resources.app_name
 import com.cherryzp.animalshelter.resources.title_bookmarks
+import com.cherryzp.animalshelter.resources.title_contact
 import com.cherryzp.animalshelter.resources.title_detail
 import com.cherryzp.animalshelter.resources.title_filter
 import com.cherryzp.animalshelter.resources.title_photos
+import com.cherryzp.animalshelter.resources.title_privacy
 import com.cherryzp.animalshelter.resources.title_settings
 import com.cherryzp.animalshelter.resources.title_shelter
 import org.jetbrains.compose.resources.stringResource
@@ -25,6 +27,8 @@ internal fun documentTitle(key: NavKey?): String {
         BookmarkListKey -> Res.string.title_bookmarks
         SettingsKey -> Res.string.title_settings
         LicensesKey -> Res.string.about_licenses
+        is ContactKey -> Res.string.title_contact
+        PrivacyKey -> Res.string.title_privacy
         else -> return appName
     }
     return "${stringResource(screen)} - $appName"

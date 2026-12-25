@@ -217,4 +217,8 @@ class UiFlowTest {
     /** T24 성별·중성화 접기 — 고른 값은 접어도 글로 남고, 다시 열면 펼쳐져 있다. */
     @Test
     fun t24MoreFilters() = runFlowTest { moreFiltersFlow(it) }
+
+    /** T25 상세에서 두 번 안에 문의 화면으로, 뒤로 가면 상세. */
+    @Test
+    fun t25ReportFromDetail() = runFlowTest { reportFromDetailFlow(it) }
 }

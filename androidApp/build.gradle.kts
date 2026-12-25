@@ -31,6 +31,7 @@ if (shareHostProperty.isNotEmpty() && !shareHostPattern.matches(shareHostPropert
         "shareHost는 호스트 이름만 적는다(소문자, 예 animal.example.com): 받은 값 '$shareHostProperty'"
     )
 }
+val contactEmail: String = providers.gradleProperty("contactEmail").orNull.orEmpty().trim()
 val appLinkHost: String = shareHostProperty.ifEmpty { "animalshelter.invalid" }
 val shareBaseUrl: String = if (shareHostProperty.isEmpty()) "" else "https://$shareHostProperty"
 
@@ -58,6 +59,7 @@ android {
         buildConfigField("String", "RELAY_BASE_URL", "\"$relayBaseUrl\"")
         buildConfigField("String", "SHARE_HOST", "\"$appLinkHost\"")
         buildConfigField("String", "SHARE_BASE_URL", "\"$shareBaseUrl\"")
+        buildConfigField("String", "CONTACT_EMAIL", "\"$contactEmail\"")
         manifestPlaceholders["shareHost"] = appLinkHost
     }
 

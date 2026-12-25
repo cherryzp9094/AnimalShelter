@@ -189,6 +189,7 @@ fun Animal.toDetailUi(today: LocalDate, endpoint: ApiEndpoint): AnimalDetailUi {
         photoOriginals = photos.map(ImageUrlPolicy::normalize),
         titleParts = titleParts(),
         shelterLine = shelterLine(),
+        noticeNo = noticeNo.clean(),
         noticeEnd = noticeEnd?.let { noticeEndText(noticeStart, it) },
         name = kindName.clean()?.let { UiText.Raw(it) } ?: kind?.toUiText(),
         traitsLead = traitsLead,

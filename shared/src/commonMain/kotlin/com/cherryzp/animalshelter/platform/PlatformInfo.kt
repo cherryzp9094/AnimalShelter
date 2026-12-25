@@ -8,3 +8,6 @@ expect class PlatformInfo(versionName: String) {
     /** 앱 버전 이름(예: 2.0.0) */
     val versionName: String
 }
+
+/** 기기가 스스로 "오프라인"이라고 아는지. 모르면 false(온라인이라는 뜻은 아니다). */
+expect fun isKnownOffline(): Boolean

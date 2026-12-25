@@ -21,7 +21,6 @@ import com.cherryzp.animalshelter.resources.Res
 import com.cherryzp.animalshelter.resources.address_copied
 import com.cherryzp.animalshelter.resources.bookmark_added
 import com.cherryzp.animalshelter.resources.bookmark_removed
-import com.cherryzp.animalshelter.resources.bookmark_save_failed
 import com.cherryzp.animalshelter.resources.external_open_failed
 import com.cherryzp.animalshelter.resources.share_copied
 import com.cherryzp.animalshelter.ui.common.MessageAction
@@ -29,6 +28,7 @@ import com.cherryzp.animalshelter.ui.common.MessageIds
 import com.cherryzp.animalshelter.ui.common.UiMessage
 import com.cherryzp.animalshelter.ui.common.canRetry
 import com.cherryzp.animalshelter.ui.common.clearIfShown
+import com.cherryzp.animalshelter.ui.common.linkCopied
 import com.cherryzp.animalshelter.ui.common.showsEndedByDeath
 import com.cherryzp.animalshelter.ui.common.toUiText
 import com.cherryzp.animalshelter.ui.common.uiText
@@ -91,8 +91,7 @@ class AnimalDetailViewModel(
     private val local = MutableStateFlow(Local())
 
     /** 공유 링크(S4) — 공유 주소가 없으면 null(공유 버튼 없음). */
-    private val shareUrl: String? = config.shareBaseUrl?.trim()?.trimEnd('/')
-        ?.takeIf(String::isNotEmpty)?.let { "$it/a/${key.desertionNo}" }
+    private val shareUrl: String? = config.shareLink(key.desertionNo)
     private val messages = MessageIds()
     private var loadJob: Job? = null
 
@@ -175,7 +174,8 @@ class AnimalDetailViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                showMessage(messages.create(uiText(Res.string.bookmark_save_failed)))
+                val link = shareUrl.takeIf { !animal.isEndedByDeath() }
+                showMessage(messages.bookmarkSaveFailed(config.isWeb, link))
             }
         }
     }
@@ -198,6 +198,11 @@ class AnimalDetailViewModel(
                 messages.create(uiText(Res.string.external_open_failed))
             )
         }
+    }
+
+    /** [MessageAction.COPY_LINK]의 결과. */
+    fun onLinkCopied(feedback: CopyFeedback) {
+        messages.linkCopied(feedback)?.let(::showMessage)
     }
 
     /** 공유 결과(S3): 클립보드에 복사했으면 `share_copied`, 못 했으면 `external_open_failed`. 시트는 조용히. */

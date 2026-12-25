@@ -23,6 +23,7 @@ import com.cherryzp.animalshelter.model.ShelterInfo
 import com.cherryzp.animalshelter.model.Sido
 import com.cherryzp.animalshelter.model.Sigungu
 import com.cherryzp.animalshelter.model.todayInSeoul
+import com.cherryzp.animalshelter.platform.isKnownOffline
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
@@ -48,12 +49,14 @@ private const val MIN_LOOKUP_YEAR = 2000
  *
  * @param client 플랫폼 엔진(Android OkHttp, 웹 Js)의 클라이언트
  * @param fixtureClient Fixture 엔드포인트용(MockEngine). 처음 쓸 때 만든다.
+ * @param isOffline 기기가 오프라인임을 아는지. 연결 실패가 사용자 쪽인지 서버 쪽인지 가른다.
  */
 internal class AnimalShelterApi(
     private val client: HttpClient,
     private val fixtureClient: Lazy<HttpClient>,
     private val endpoints: EndpointSelector,
     private val clock: Clock,
+    private val isOffline: () -> Boolean = ::isKnownOffline,
 ) {
     suspend fun searchAnimals(
         filter: SearchFilter,
@@ -174,8 +177,8 @@ internal class AnimalShelterApi(
     }
 
     /**
-     * 요청을 보내고 상태·본문을 받는다. 연결 실패·타임아웃은 Relay면 [ApiError.RelayUnavailable],
-     * 아니면 [ApiError.Network](D6 ①). 예외는 버린다 — Ktor 예외 메시지에는 요청 URL(=키)이 들어간다.
+     * 요청을 보내고 상태·본문을 받는다. 연결 실패·타임아웃은 온라인인 Relay면
+     * [ApiError.RelayUnavailable], 아니면 [ApiError.Network](D6 ①). 예외는 버린다 — Ktor 예외 메시지에는 요청 URL(=키)이 들어간다.
      */
     internal suspend fun fetchRaw(
         endpoint: ApiEndpoint,
@@ -196,7 +199,11 @@ internal class AnimalShelterApi(
     }
 
     private fun connectionError(endpoint: ApiEndpoint): ApiError =
-        if (endpoint is ApiEndpoint.Relay) ApiError.RelayUnavailable else ApiError.Network
+        if (endpoint is ApiEndpoint.Relay && !isOffline()) {
+            ApiError.RelayUnavailable
+        } else {
+            ApiError.Network
+        }
 }
 
 /**

@@ -8,6 +8,9 @@ expect object ExternalActions {
     /** 전화 앱을 번호가 채워진 상태로 연다(바로 걸지 않는다). 열 앱이 없으면 false. */
     fun dial(tel: String): Boolean
 
+    /** 메일 앱을 받는 사람·제목·본문이 채워진 상태로 연다(보내지 않는다). 열 앱이 없으면 false. */
+    fun mail(address: String, subject: String, body: String): Boolean
+
     /** 브라우저(웹은 새 탭)로 연다. 열 수 없으면 false. */
     fun openUrl(url: String): Boolean
 

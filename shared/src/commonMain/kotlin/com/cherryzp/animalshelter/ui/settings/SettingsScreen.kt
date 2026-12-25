@@ -41,7 +41,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cherryzp.animalshelter.model.ListLayout
 import com.cherryzp.animalshelter.model.ThemeMode
 import com.cherryzp.animalshelter.resources.Res
+import com.cherryzp.animalshelter.resources.about_contact
 import com.cherryzp.animalshelter.resources.about_licenses
+import com.cherryzp.animalshelter.resources.about_maker
 import com.cherryzp.animalshelter.resources.about_version
 import com.cherryzp.animalshelter.resources.action_back
 import com.cherryzp.animalshelter.resources.app_name
@@ -59,8 +61,10 @@ import com.cherryzp.animalshelter.resources.setting_theme
 import com.cherryzp.animalshelter.resources.theme_dark
 import com.cherryzp.animalshelter.resources.theme_light
 import com.cherryzp.animalshelter.resources.theme_system
+import com.cherryzp.animalshelter.resources.title_privacy
 import com.cherryzp.animalshelter.resources.title_settings
 import com.cherryzp.animalshelter.ui.common.RowFocusCorner
+import com.cherryzp.animalshelter.ui.common.TopBarTitle
 import com.cherryzp.animalshelter.ui.common.choiceState
 import com.cherryzp.animalshelter.ui.common.innerFocusRing
 import com.cherryzp.animalshelter.ui.detail.SourceText
@@ -76,6 +80,8 @@ fun SettingsScreen(
     viewModel: SettingsViewModel,
     onBack: () -> Unit,
     onOpenLicenses: () -> Unit,
+    onOpenContact: () -> Unit,
+    onOpenPrivacy: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -86,12 +92,14 @@ fun SettingsScreen(
         onThemeSelected = viewModel::onThemeSelected,
         onEndpointSelected = viewModel::onEndpointSelected,
         onOpenLicenses = onOpenLicenses,
+        onOpenContact = onOpenContact,
+        onOpenPrivacy = onOpenPrivacy,
         modifier = modifier
     )
 }
 
 /**
- * 설정(상태만, 03 2.7·브리핑 B13): 목록 보기 · 테마 · 정보(버전 · 오픈소스 라이선스 · 출처) · (디버그만) API 연결.
+ * 설정(상태만, 03 2.7·브리핑 B13): 목록 보기 · 테마 · 정보(버전 · 만든 사람 · 문의 · 개인정보 · 오픈소스 라이선스 · 출처) · (디버그만) API 연결.
  * 라디오 묶음은 `selectableGroup`, 줄 전체가 누르는 곳(48dp 이상).
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -103,6 +111,8 @@ fun SettingsScreen(
     onThemeSelected: (ThemeMode) -> Unit,
     onEndpointSelected: (EndpointChoice) -> Unit,
     onOpenLicenses: () -> Unit,
+    onOpenContact: () -> Unit,
+    onOpenPrivacy: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -111,10 +121,7 @@ fun SettingsScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        stringResource(Res.string.title_settings),
-                        modifier = Modifier.semantics { heading() }
-                    )
+                    TopBarTitle(stringResource(Res.string.title_settings))
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack, modifier = Modifier.innerFocusRing()) {
@@ -208,7 +215,14 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        Text(
+                            stringResource(Res.string.about_maker),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
+                    NavigationRow(stringResource(Res.string.about_contact), onOpenContact)
+                    NavigationRow(stringResource(Res.string.title_privacy), onOpenPrivacy)
                     NavigationRow(stringResource(Res.string.about_licenses), onOpenLicenses)
                     SourceText(Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
                 }
@@ -300,7 +314,9 @@ private fun SettingsDebugPreview() {
             onLayoutSelected = {},
             onThemeSelected = {},
             onEndpointSelected = {},
-            onOpenLicenses = {}
+            onOpenLicenses = {},
+            onOpenContact = {},
+            onOpenPrivacy = {}
         )
     }
 }
@@ -315,7 +331,9 @@ private fun SettingsReleasePreview() {
             onLayoutSelected = {},
             onThemeSelected = {},
             onEndpointSelected = {},
-            onOpenLicenses = {}
+            onOpenLicenses = {},
+            onOpenContact = {},
+            onOpenPrivacy = {}
         )
     }
 }

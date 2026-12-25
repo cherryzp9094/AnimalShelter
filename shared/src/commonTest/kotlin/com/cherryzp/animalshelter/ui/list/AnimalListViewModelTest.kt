@@ -20,9 +20,11 @@ import com.cherryzp.animalshelter.model.ListLayout
 import com.cherryzp.animalshelter.model.NoticeState
 import com.cherryzp.animalshelter.model.SearchFilter
 import com.cherryzp.animalshelter.model.SortOrder
+import com.cherryzp.animalshelter.platform.CopyFeedback
 import com.cherryzp.animalshelter.resources.Res
 import com.cherryzp.animalshelter.resources.bookmark_added
 import com.cherryzp.animalshelter.resources.bookmark_removed
+import com.cherryzp.animalshelter.resources.bookmark_save_blocked
 import com.cherryzp.animalshelter.resources.bookmark_save_failed
 import com.cherryzp.animalshelter.resources.condition_all_regions
 import com.cherryzp.animalshelter.resources.date_default
@@ -32,6 +34,7 @@ import com.cherryzp.animalshelter.resources.list_load_more_failed
 import com.cherryzp.animalshelter.resources.list_noticing_count
 import com.cherryzp.animalshelter.resources.list_total_count
 import com.cherryzp.animalshelter.resources.list_total_count_about
+import com.cherryzp.animalshelter.resources.share_copied
 import com.cherryzp.animalshelter.resources.sort_too_many
 import com.cherryzp.animalshelter.testing.FakeClock
 import com.cherryzp.animalshelter.testing.content
@@ -62,6 +65,7 @@ class AnimalListViewModelTest {
         settings: Settings = Settings(),
         val bookmarks: BookmarkRepository = FakeBookmarkRepository(),
         isDebug: Boolean = false,
+        config: AppConfig = AppConfig(ApiEndpoint.Fixture, isDebug, "test"),
     ) {
         val animals = FakeAnimalRepository(initial)
         val settings = FakeSettingsRepository(settings)
@@ -73,7 +77,7 @@ class AnimalListViewModelTest {
                 this.settings.settings.value.endpointOverride
             },
             clock = clock,
-            config = AppConfig(ApiEndpoint.Fixture, isDebug, "test")
+            config = config
         )
         val state get() = vm.uiState.value
 
@@ -381,6 +385,34 @@ class AnimalListViewModelTest {
         advanceUntilIdle()
 
         assertEquals(uiText(Res.string.bookmark_save_failed), env.state.message?.text)
+    }
+
+    @Test
+    fun `브라우저에서 북마크 쓰기 실패는 까닭과 그 공고의 링크`() = runVmTest {
+        val failing = object : BookmarkRepository by FakeBookmarkRepository() {
+            override suspend fun add(animal: Animal) = error("쓰기 실패")
+        }
+        val config = AppConfig(
+            endpoint = ApiEndpoint.Fixture,
+            isDebug = false,
+            versionName = "test",
+            shareBaseUrl = "https://example.test/",
+            isWeb = true
+        )
+        val env = Env(initial = loaded(), bookmarks = failing, config = config)
+        subscribe(env)
+        val no = env.animals.results.value.items.first().desertionNo
+
+        env.vm.onToggleBookmark(no)
+        advanceUntilIdle()
+
+        val message = env.state.message
+        assertEquals(uiText(Res.string.bookmark_save_blocked), message?.text)
+        assertEquals(MessageAction.COPY_LINK, message?.action)
+        assertEquals("https://example.test/a/$no", message?.link)
+        env.vm.onLinkCopied(CopyFeedback.NEEDS_APP_MESSAGE)
+        advanceUntilIdle()
+        assertEquals(uiText(Res.string.share_copied), env.state.message?.text)
     }
 
     @Test

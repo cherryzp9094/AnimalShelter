@@ -46,6 +46,7 @@ data class AnimalDetailUiState(
  * @property titleParts 카드 제목 부분(P10) — 사진 뷰어 제목·접근성·공유 제목
  * @property shelterLine 카드의 보호소 줄(공유 본문, S3)
  * @property noticeEnd 공고 종료일 글자(공고 기간의 끝과 같은 꼴 — 공유 본문 `notice_until`, S3)
+ * @property noticeNo 공고 번호 — 문의에 채워 넣는다
  * @property name 제목(품종명, 없으면 축종)
  * @property traitsLead 특징의 첫 줄 — 이름 바로 아래에 보인다
  * @property hasMoreTraits 특징이 첫 줄로 끝나지 않는다 → 아래에 특징 섹션(전문)을 따로 둔다
@@ -72,6 +73,7 @@ data class AnimalDetailUi(
     val health: List<DetailRow>,
     val shelter: DetailShelterUi?,
     val promotions: List<PromotionUi>,
+    val noticeNo: String? = null,
 )
 
 /**

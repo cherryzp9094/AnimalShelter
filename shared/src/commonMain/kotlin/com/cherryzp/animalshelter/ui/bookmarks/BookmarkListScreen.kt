@@ -11,11 +11,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,9 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cherryzp.animalshelter.model.ListLayout
@@ -36,7 +31,9 @@ import com.cherryzp.animalshelter.resources.Res
 import com.cherryzp.animalshelter.resources.action_back
 import com.cherryzp.animalshelter.resources.action_layout_grid
 import com.cherryzp.animalshelter.resources.action_layout_large
+import com.cherryzp.animalshelter.resources.action_show_list
 import com.cherryzp.animalshelter.resources.empty_bookmarks
+import com.cherryzp.animalshelter.resources.empty_bookmarks_hint
 import com.cherryzp.animalshelter.resources.ic_grid_view
 import com.cherryzp.animalshelter.resources.ic_view_agenda
 import com.cherryzp.animalshelter.resources.title_bookmarks
@@ -46,6 +43,7 @@ import com.cherryzp.animalshelter.ui.common.FullScreenMessage
 import com.cherryzp.animalshelter.ui.common.MessageAction
 import com.cherryzp.animalshelter.ui.common.MessageSnackbarEffect
 import com.cherryzp.animalshelter.ui.common.TestTags
+import com.cherryzp.animalshelter.ui.common.TopBarTitle
 import com.cherryzp.animalshelter.ui.common.innerFocusRing
 import com.cherryzp.animalshelter.ui.common.listTopBarScrollBehavior
 import com.cherryzp.animalshelter.ui.common.rememberPaneLazyGridState
@@ -80,7 +78,7 @@ fun BookmarkListScreen(
 
 /**
  * 북마크 목록(상태만, 03 2.5·브리핑 B10): 뒤로 + 제목 + 보기 전환(목록과 같은 설정값). 그리드·카드는 목록과 공용.
- * 비면 `ic_pets` + `empty_bookmarks`. 그리드 위치는 entry 안의 `rememberPaneLazyGridState`가 지킨다(두 칸 ↔ 한 칸
+ * 비면 `empty_bookmarks` + 모으는 법 + [목록 보기]. 그리드 위치는 entry 안의 `rememberPaneLazyGridState`가 지킨다(두 칸 ↔ 한 칸
  * 장면을 오가도 굳지 않는다 — 4a-fixes 검토 G1).
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -125,13 +123,7 @@ fun BookmarkListScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        stringResource(Res.string.title_bookmarks),
-                        style = MaterialTheme.typography.headlineMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.semantics { heading() }
-                    )
+                    TopBarTitle(stringResource(Res.string.title_bookmarks))
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack, modifier = Modifier.innerFocusRing()) {
@@ -174,6 +166,9 @@ fun BookmarkListScreen(
             if (state.isEmpty) {
                 FullScreenMessage(
                     text = stringResource(Res.string.empty_bookmarks),
+                    hint = stringResource(Res.string.empty_bookmarks_hint),
+                    primaryLabel = stringResource(Res.string.action_show_list),
+                    onPrimary = onBack,
                     modifier = Modifier.padding(outer)
                 )
             } else {

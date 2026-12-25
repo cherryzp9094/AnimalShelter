@@ -48,7 +48,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -105,6 +104,7 @@ import com.cherryzp.animalshelter.ui.common.ChoicePill
 import com.cherryzp.animalshelter.ui.common.QuickDate
 import com.cherryzp.animalshelter.ui.common.RowFocusCorner
 import com.cherryzp.animalshelter.ui.common.TestTags
+import com.cherryzp.animalshelter.ui.common.TopBarTitle
 import com.cherryzp.animalshelter.ui.common.innerFocusRing
 import com.cherryzp.animalshelter.ui.common.outerFocusRing
 import com.cherryzp.animalshelter.ui.theme.AnimalShelterTheme
@@ -180,12 +180,7 @@ fun FilterScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        stringResource(Res.string.title_filter),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.semantics { heading() }
-                    )
+                    TopBarTitle(stringResource(Res.string.title_filter))
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack, modifier = Modifier.innerFocusRing()) {

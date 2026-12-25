@@ -18,6 +18,7 @@ const val FAKE_KEY = "TEST%2BKEY%2FVAL%3D%3D"
 internal class ApiTestHarness(
     endpoint: ApiEndpoint = ApiEndpoint.Direct(FAKE_KEY),
     clock: FakeClock = FakeClock(),
+    isOffline: Boolean = false,
     handler: MockRequestHandler,
 ) {
     val engine = MockEngine(handler)
@@ -27,7 +28,8 @@ internal class ApiTestHarness(
         endpoints = EndpointSelector(AppConfig(endpoint, isDebug = false, versionName = "test")) {
             null
         },
-        clock = clock
+        clock = clock,
+        isOffline = { isOffline }
     )
     val urls: List<Url> get() = engine.requestHistory.map { it.url }
 }

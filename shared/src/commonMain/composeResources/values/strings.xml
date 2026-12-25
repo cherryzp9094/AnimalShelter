@@ -225,7 +225,9 @@
     <string name="photo_a11y">사진 %1$d/%2$d: %3$s</string>
     <string name="action_call">전화하기</string>
     <string name="title_bookmarks">북마크</string>
-    <string name="empty_bookmarks">북마크에 추가된 동물 친구들이 없어요.</string>
+    <string name="empty_bookmarks">아직 북마크가 없어요.</string>
+    <string name="empty_bookmarks_hint">사진 위 책갈피를 누르면 여기에 모여요.</string>
+    <string name="action_show_list">목록 보기</string>
     <string name="bookmark_saved_info">%1$s에 저장한 정보</string>
     <string name="bookmarks_recovered">북마크 파일을 읽지 못해 목록을 비웠어요.</string>
     <string name="title_shelter">보호소 정보</string>
@@ -283,4 +285,42 @@
     <string name="endpoint_relay">중계 서버 %1$s</string>
     <string name="endpoint_fixture">픽스처(실호출 없음)</string>
     <string name="setting_endpoint_hint">다음 요청부터 바뀌어요.</string>
+
+    <!-- 오류·느린 연결에서 다음 할 일 -->
+    <string name="action_official_site">공식 사이트 열기</string>
+    <string name="loading_slow">연결이 느려요. 계속 불러오는 중이에요.</string>
+    <string name="list_collecting_notices">공고중인 공고를 모으는 중이에요.</string>
+    <string name="bookmark_save_blocked">북마크를 저장하지 못했어요. 개인 정보 보호 창이면 일반 창에서 다시 열어 주세요.</string>
+    <string name="action_copy_link">링크 복사</string>
+
+    <!-- 문의·개인정보 안내. 내용은 webApp의 privacy.html과 같게 둔다 -->
+    <string name="about_maker">만든 사람: 개인 개발자(비영리)</string>
+    <string name="about_contact">문의하기·잘못된 정보 알리기</string>
+    <string name="title_contact">문의하기</string>
+    <string name="title_privacy">개인정보 안내</string>
+    <string name="detail_report">정보가 다르면 알려 주세요</string>
+    <string name="contact_shelter_title">공고 내용이 실제와 다를 때</string>
+    <string name="contact_shelter_body">공고를 쓰고 고치는 곳은 보호소예요. 공고에 적힌 번호로 보호소에 먼저 알려 주세요. 보호소가 고치면 이 서비스에도 바뀐 내용이 보여요.</string>
+    <string name="contact_service_title">이 서비스에 알릴 때</string>
+    <string name="contact_service_body">화면이 잘못 보이거나 내려야 할 사진이 있으면 메일로 알려 주세요.</string>
+    <string name="contact_notice_no">공고 번호 %1$s</string>
+    <string name="action_write_mail">메일 쓰기</string>
+    <string name="action_copy_mail">주소 복사</string>
+    <string name="contact_copied">메일 주소를 복사했어요.</string>
+    <string name="contact_mail_subject">애니멀 쉘터 문의</string>
+    <string name="contact_mail_subject_notice">애니멀 쉘터: 공고 %1$s</string>
+    <string name="privacy_maker_title">누가 만들었나요</string>
+    <string name="privacy_maker_body">개인 개발자가 비영리로 만들었어요. 정부나 보호소가 운영하는 서비스가 아니에요.</string>
+    <string name="privacy_collect_title">받지 않는 정보</string>
+    <string name="privacy_collect_body">이름, 전화번호, 위치를 받지 않아요. 로그인, 광고, 방문 분석도 없어요.</string>
+    <string name="privacy_device_title">이 기기에만 남는 정보</string>
+    <string name="privacy_device_body">북마크와 설정은 이 기기에만 저장돼요. 브라우저나 앱의 데이터를 지우면 함께 사라져요.</string>
+    <string name="privacy_network_title">접속할 때 처리되는 정보</string>
+    <string name="privacy_network_body">화면과 공고를 전하고 지나치게 많은 요청을 막는 데 Cloudflare가 IP 주소를 처리해요. 이 서비스는 접속 기록을 따로 남기지 않아요.</string>
+    <string name="privacy_leave_title">다른 서비스로 넘어갈 때</string>
+    <string name="privacy_leave_body">전화, 지도, 공식 사이트를 누르면 그 서비스로 넘어가요. 그곳에서는 그 서비스의 개인정보 안내를 따라요.</string>
+    <string name="privacy_source_title">공고 정보</string>
+    <string name="privacy_source_body">공고는 농림축산식품부 농림축산검역본부 국가동물보호정보시스템의 공공데이터예요. 실제와 다를 수 있으니 보호소에 확인해 주세요.</string>
+    <string name="privacy_remove_title">틀린 정보나 내려야 할 사진</string>
+    <string name="privacy_remove_body">문의하기에서 알려 주세요. 공고 원본을 고치는 곳은 보호소예요.</string>
 </resources>

@@ -228,6 +228,17 @@ class AnimalShelterApiTest {
     }
 
     @Test
+    fun `기기가 오프라인이면 Relay 연결 실패도 Network`() = runTest {
+        val relay = ApiTestHarness(
+            endpoint = ApiEndpoint.Relay("http://localhost:8788"),
+            isOffline = true,
+            handler = { throw ConnectTimeoutException("Connect timeout", null) }
+        )
+
+        assertEquals(ApiResult.Failure(ApiError.Network), relay.api.getSido())
+    }
+
+    @Test
     fun `Relay의 502 relayError는 RelayUnavailable, 그 밖 상태는 Http`() = runTest {
         val relay =
             ApiTestHarness(endpoint = ApiEndpoint.Relay("http://localhost:8788"), handler = {

@@ -63,6 +63,25 @@ class WebRoutesTest {
     }
 
     @Test
+    fun `문의와 개인정보 안내는 설정 아래 주소, 공고 번호는 기록에만 남는다`() {
+        assertEquals("#/settings/contact", WebRoutes.hashOf(ContactKey("경남-사천-2026-00123")))
+        assertEquals("#/settings/privacy", WebRoutes.hashOf(PrivacyKey))
+        assertEquals(
+            listOf(list, SettingsKey, ContactKey()),
+            WebRoutes.stackFromHash("#/settings/contact")
+        )
+        assertEquals(
+            listOf(list, SettingsKey, PrivacyKey),
+            WebRoutes.stackFromHash("#/settings/privacy")
+        )
+        val stack = listOf(list, AnimalDetailKey("1".repeat(15)), ContactKey("가-1"))
+        assertEquals(
+            HistoryEntry(2, stack),
+            decodeHistoryState(encodeHistoryState(HistoryEntry(2, stack)))
+        )
+    }
+
+    @Test
     fun `라이선스 화면이 든 기록 state 왕복과 주소 진입 뒤 앱 안 뒤로`() {
         val stack = listOf(list, SettingsKey, LicensesKey)
         assertEquals(

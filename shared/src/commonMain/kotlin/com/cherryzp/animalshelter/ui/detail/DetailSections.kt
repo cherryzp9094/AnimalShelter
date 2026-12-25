@@ -42,6 +42,7 @@ import com.cherryzp.animalshelter.resources.about_data_source
 import com.cherryzp.animalshelter.resources.action_call
 import com.cherryzp.animalshelter.resources.action_open_map
 import com.cherryzp.animalshelter.resources.action_shelter_info
+import com.cherryzp.animalshelter.resources.detail_report
 import com.cherryzp.animalshelter.resources.disclaimer
 import com.cherryzp.animalshelter.resources.ic_map
 import com.cherryzp.animalshelter.resources.label_shelter_address
@@ -257,7 +258,7 @@ fun ShelterSection(
 
 /** 요약 아래의 나머지: 특징 전문 → 접수 → 건강 → 공고 → 보호소 안내 → 출처. 빈 섹션은 숨긴다. */
 @Composable
-fun DetailSectionsBody(detail: AnimalDetailUi, showTraits: Boolean) {
+fun DetailSectionsBody(detail: AnimalDetailUi, showTraits: Boolean, onOpenContact: () -> Unit) {
     detail.traits?.takeIf { showTraits }?.let { traits ->
         DetailSection(stringResource(Res.string.section_traits)) {
             WordText(text = traits, style = MaterialTheme.typography.bodyLarge)
@@ -277,7 +278,10 @@ fun DetailSectionsBody(detail: AnimalDetailUi, showTraits: Boolean) {
             detail.promotions.forEach { PromotionCard(it) }
         }
     }
-    DetailSection(stringResource(Res.string.section_source)) { SourceText() }
+    DetailSection(stringResource(Res.string.section_source)) {
+        SourceText()
+        SoftButton(text = stringResource(Res.string.detail_report), onClick = onOpenContact)
+    }
 }
 
 /** 출처·면책(상세·보호소·설정 공용). */

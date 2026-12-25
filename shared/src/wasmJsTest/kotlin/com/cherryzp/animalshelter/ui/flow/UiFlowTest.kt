@@ -212,6 +212,10 @@ class UiFlowTest {
     @Test
     fun t24MoreFilters() = runFlowTest { moreFiltersFlow(it) }
 
+    /** T25 상세에서 두 번 안에 문의 화면으로, 뒤로 가면 상세. */
+    @Test
+    fun t25ReportFromDetail() = runFlowTest { reportFromDetailFlow(it) }
+
     // T11 기본 모션(t11DefaultMotionKeepsBothScreensDuringTransition)은 기기에만 둔다 — CMP 웹의 Nav3 기본 전환이
     // None이라(navigation3-ui NavDisplay.web.kt) 웹에는 비교할 전환이 없다(4a 검토 F4).
 }

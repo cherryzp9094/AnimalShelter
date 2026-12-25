@@ -12,6 +12,9 @@ import com.cherryzp.animalshelter.resources.error_source_down
 import com.cherryzp.animalshelter.resources.error_too_many_requests
 import com.cherryzp.animalshelter.resources.sort_too_many
 
+/** 다시 시도해도 소용없는 오류에서 대신 안내할 곳: 국가동물보호정보시스템. */
+const val OFFICIAL_SITE_URL = "https://www.animal.go.kr"
+
 /** 게이트웨이 인증키 오류 코드(02-data 10절). */
 private val KEY_ERROR_CODES = setOf("30", "31", "20", "29", "32")
 

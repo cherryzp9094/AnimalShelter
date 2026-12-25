@@ -15,6 +15,13 @@ actual object ExternalActions {
 
     actual fun dial(tel: String): Boolean = start(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$tel")))
 
+    actual fun mail(address: String, subject: String, body: String): Boolean = start(
+        Intent(
+            Intent.ACTION_SENDTO,
+            Uri.parse("mailto:$address?subject=${Uri.encode(subject)}&body=${Uri.encode(body)}")
+        )
+    )
+
     actual fun openUrl(url: String): Boolean = start(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
 
     /** `geo:lat,lng?q=lat,lng(label)` — 지도 앱이 핀과 이름을 함께 보인다. */
