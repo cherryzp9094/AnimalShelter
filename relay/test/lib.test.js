@@ -41,6 +41,8 @@ test("validateQuery: 모르는 이름·중복·50자 초과·numOfRows 1001은 p
   assert.deepEqual(check("numOfRows=1001"), { error: "param" });
   assert.deepEqual(check("numOfRows=0"), { error: "param" });
   assert.deepEqual(check("pageNo=-1"), { error: "param" });
+  assert.deepEqual(check("pageNo=1000000"), { error: "param" });
+  assert.deepEqual(check("pageNo=01").params, check("pageNo=1").params);
   assert.deepEqual(check("upkind=417000", "kind_v2"), { error: "param" }); // 품종은 up_kind_cd
   assert.deepEqual(check("numOfRows=1000").params, [["numOfRows", "1000"]]);
 });
@@ -71,7 +73,9 @@ test("shouldCache: 200 + resultCode 00 + totalCount > 0만", () => {
   const gateway = readFileSync(new URL("../../docs/api/samples/gateway_error_30.json", import.meta.url), "utf8");
   assert.equal(lib.shouldCache(200, ok), true);
   assert.equal(lib.shouldCache(500, ok), false);
-  assert.equal(lib.shouldCache(200, empty), false);
+  assert.equal(lib.shouldCache(200, empty, "shelter_v2"), false);
+  assert.equal(lib.shouldCache(200, empty, "abandonmentPublic_v2"), true);
+  assert.equal(lib.shouldCache(200, gateway, "abandonmentPublic_v2"), false);
   assert.equal(lib.shouldCache(200, gateway), false);
   assert.equal(lib.shouldCache(200, '{"response":{"header":{"resultCode":"99"},"body":{"totalCount":3}}}'), false);
 });

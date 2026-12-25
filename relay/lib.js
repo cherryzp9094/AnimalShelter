@@ -64,10 +64,13 @@ export function validateQuery(service, operation, searchParams) {
   if (seen.has("numOfRows")) {
     const rows = seen.get("numOfRows");
     if (!/^\d+$/.test(rows) || Number(rows) < 1 || Number(rows) > MAX_ROWS) return { error: "param" };
+    seen.set("numOfRows", String(Number(rows)));
   }
   if (seen.has("pageNo")) {
     const page = seen.get("pageNo");
-    if (!/^\d+$/.test(page) || Number(page) < 1) return { error: "param" };
+    if (!/^\d{1,6}$/.test(page) || Number(page) < 1) return { error: "param" };
+    // `01`과 `1`이 다른 캐시 칸이 되지 않게
+    seen.set("pageNo", String(Number(page)));
   }
   const params = [...seen.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   return { params };
@@ -88,12 +91,16 @@ export function cacheKeyUrl(origin, service, operation, params) {
   return `${origin}/api/${service}/${operation}${query ? `?${query}` : ""}`;
 }
 
-/** 저장 조건: 업스트림 200 + 본문 앞 1KB의 resultCode "00" + totalCount > 0. */
-export function shouldCache(status, bodyText) {
+/**
+ * 저장 조건: 업스트림 200 + 본문 앞 1KB의 resultCode "00" + totalCount > 0.
+ * 동물 조회는 1분만 두므로 0건도 저장한다(하루 두는 목록은 잠깐의 빈 응답이 하루 남는다).
+ */
+export function shouldCache(status, bodyText, operation) {
   if (status !== 200) return false;
   if (!/"resultCode"\s*:\s*"00"/.test(bodyText.slice(0, 1024))) return false;
   const counts = [...bodyText.matchAll(/"totalCount"\s*:\s*"?(\d+)"?/g)];
-  return counts.length > 0 && Number(counts[counts.length - 1][1]) > 0;
+  if (counts.length === 0) return false;
+  return operation === "abandonmentPublic_v2" || Number(counts[counts.length - 1][1]) > 0;
 }
 
 /** 하루 한도를 넘긴 응답인지(코드 22 — 게이트웨이 형식·서비스 형식 둘 다). */

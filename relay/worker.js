@@ -13,8 +13,13 @@ const TRANSFORM_TIMEOUT_MS = 10000;
 const imageState = { quotaUntil: 0 };
 /** 공공데이터 하루 한도(코드 22)를 넘긴 뒤 업스트림을 쉬는 시간. 자정에 풀리므로 길게 잡지 않는다. */
 const API_QUOTA_REST_MS = 10 * 60 * 1000;
-/** isolate 하나의 한도 초과 상태: 쉬는 시각과 그때 받은 응답(앱은 이 본문으로 "내일 다시"를 안내한다). */
-const apiState = { quotaUntil: 0, status: 200, body: "" };
+/**
+ * isolate 하나의 한도 초과 상태: 서비스 → 쉬는 시각과 그때 받은 응답(앱은 이 본문으로 "내일 다시"를 안내한다).
+ * 하루 한도는 서비스마다 따로라, 하나가 막혀도 다른 서비스는 계속 부른다.
+ */
+const quotaRests = new Map();
+/** 공유 미리보기가 조회하는 서비스. */
+const ANIMAL_SERVICE = "abandonmentPublicService_v2";
 
 export default {
   async fetch(request, env, ctx) {
@@ -68,8 +73,9 @@ async function route(request, env, ctx) {
     return withCors(response, origin);
   }
   if (path.startsWith("/a/")) {
-    if (await isLimited(env.SHARE_LIMIT, request)) return tooManyRequests();
-    return handleShare(request, url, env, ctx);
+    // 한도를 넘어도 화면은 연다 — 통신사 공용 주소로 같은 링크를 여는 사람들이 막히면 안 된다. 조회만 건너뛴다.
+    const canLookup = !(await isLimited(env.SHARE_LIMIT, request));
+    return handleShare(request, url, env, ctx, canLookup);
   }
   if (path === "/.well-known/assetlinks.json") {
     return new Response(JSON.stringify(assetLinks), {
@@ -116,7 +122,8 @@ async function handleApi(url, env, ctx, head) {
     if (hit) return apiResponse(hit.status, await hit.text(), "HIT");
   }
 
-  if (apiState.quotaUntil > Date.now()) return apiResponse(apiState.status, apiState.body, "QUOTA");
+  const rest = quotaRest(route.service);
+  if (rest) return apiResponse(rest.status, rest.body, "QUOTA");
 
   let upstream;
   let text;
@@ -129,11 +136,11 @@ async function handleApi(url, env, ctx, head) {
   } catch {
     return jsonResponse(502, { relayError: "upstream" });
   }
-  restIfQuotaExceeded(upstream.status, text);
+  restIfQuotaExceeded(route.service, upstream.status, text);
 
   if (!cacheKey) return apiResponse(upstream.status, text, "BYPASS");
 
-  if (lib.shouldCache(upstream.status, text)) {
+  if (lib.shouldCache(upstream.status, text, route.operation)) {
     const stored = new Response(text, {
       headers: { "Content-Type": JSON_TYPE, "Cache-Control": `public, max-age=${ttl}` },
     });
@@ -143,14 +150,18 @@ async function handleApi(url, env, ctx, head) {
 }
 
 /** 한도 초과 응답이면 기억하고 잠시 업스트림을 부르지 않는다. */
-function restIfQuotaExceeded(status, body) {
+function restIfQuotaExceeded(service, status, body) {
   if (!lib.isQuotaExceeded(body)) return;
-  apiState.quotaUntil = Date.now() + API_QUOTA_REST_MS;
-  apiState.status = status;
-  apiState.body = body;
+  quotaRests.set(service, { until: Date.now() + API_QUOTA_REST_MS, status, body });
 }
 
-async function handleShare(request, url, env, ctx) {
+/** 이 서비스가 쉬는 중이면 그때 받은 응답, 아니면 null. */
+function quotaRest(service) {
+  const rest = quotaRests.get(service);
+  return rest && rest.until > Date.now() ? rest : null;
+}
+
+async function handleShare(request, url, env, ctx, canLookup) {
   const desertionNo = lib.parseShareId(url.pathname);
   if (!desertionNo) return new Response("Not Found", { status: 404 });
   // HEAD는 조회하지 않는다(R1)
@@ -164,7 +175,7 @@ async function handleShare(request, url, env, ctx) {
   if (hit) {
     summary = await hit.json();
     cacheState = "HIT";
-  } else {
+  } else if (canLookup) {
     const result = await lookupAnimal(desertionNo, env);
     if (!result.error) {
       summary = result.item ? lib.summarize(result.item) : { found: false };
@@ -182,7 +193,8 @@ async function handleShare(request, url, env, ctx) {
   return new Response(lib.injectOg(html, meta, desertionNo), {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
-      "Cache-Control": "public, max-age=3600",
+      // 조회하지 못한 기본 미리보기는 저장하지 않는다 — 한 시간 동안 이름 없는 미리보기가 남는다
+      "Cache-Control": summary ? "public, max-age=3600" : "no-store",
       "X-Relay-Cache": cacheState,
     },
   });
@@ -190,7 +202,7 @@ async function handleShare(request, url, env, ctx) {
 
 /** 재조회 창 규칙으로 최대 3회. { item } | { item: null }(0건) | { error: true }(업스트림 실패, 캐시 안 함). */
 async function lookupAnimal(desertionNo, env) {
-  if (!env.SERVICE_KEY || apiState.quotaUntil > Date.now()) return { error: true };
+  if (!env.SERVICE_KEY || quotaRest(ANIMAL_SERVICE)) return { error: true };
   const thisYear = Number(lib.kstToday(new Date()).slice(0, 4));
   if (!lib.isPlausibleDesertionNo(desertionNo, thisYear)) return { item: null };
   for (const window of lib.lookupWindows(desertionNo, thisYear)) {
@@ -199,11 +211,11 @@ async function lookupAnimal(desertionNo, env) {
     let json;
     try {
       const upstream = await fetch(
-        lib.buildUpstreamUrl("abandonmentPublicService_v2", "abandonmentPublic_v2", params, env.SERVICE_KEY),
+        lib.buildUpstreamUrl(ANIMAL_SERVICE, "abandonmentPublic_v2", params, env.SERVICE_KEY),
         { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(TIMEOUT_MS) },
       );
       const text = await upstream.text();
-      restIfQuotaExceeded(upstream.status, text);
+      restIfQuotaExceeded(ANIMAL_SERVICE, upstream.status, text);
       if (upstream.status !== 200) return { error: true };
       json = JSON.parse(text);
     } catch {
