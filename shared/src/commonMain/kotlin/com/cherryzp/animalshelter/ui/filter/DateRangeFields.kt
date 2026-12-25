@@ -3,19 +3,17 @@ package com.cherryzp.animalshelter.ui.filter
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -33,9 +31,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.cherryzp.animalshelter.resources.Res
@@ -49,9 +46,9 @@ import com.cherryzp.animalshelter.resources.date_picker_title
 import com.cherryzp.animalshelter.resources.filter_date_from
 import com.cherryzp.animalshelter.resources.filter_date_hint
 import com.cherryzp.animalshelter.resources.filter_date_to
+import com.cherryzp.animalshelter.ui.common.ChoicePill
 import com.cherryzp.animalshelter.ui.common.QuickDate
 import com.cherryzp.animalshelter.ui.common.UiText
-import com.cherryzp.animalshelter.ui.common.choiceState
 import com.cherryzp.animalshelter.ui.common.innerFocusRing
 import com.cherryzp.animalshelter.ui.common.outerFocusRing
 import com.cherryzp.animalshelter.ui.common.resolve
@@ -74,13 +71,10 @@ fun LocalDate.toPickerMillis(): Long = atStartOfDayIn(TimeZone.UTC).toEpochMilli
 fun pickerMillisToDate(millis: Long): LocalDate =
     Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZone.UTC).date
 
-/** 날짜 두 칸을 나란히 두는 최소 폭 — 320dp 폰(본문 288dp)에서는 나란하다. */
-private val SideBySideMinWidth = 280.dp
-
 private enum class DateField { FROM, TO }
 
 /**
- * 접수일(03 2.2, 브리핑 A18): 빠른 칩(최근 7일·30일·지우기) + 시작·종료 읽기 전용 칸(누르면 날짜 선택).
+ * 접수일(03 2.2, 브리핑 A18): 빠른 칩(최근 7일·30일) + 고른 날짜가 있을 때만 지우기 + 시작·종료 읽기 전용 칸(누르면 날짜 선택).
  * 칸 아래에 인라인 오류, 비어 있으면 "최근 1개월"(API 기본 창).
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -96,34 +90,37 @@ fun DateRangeFields(
     onToPicked: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val firstChip = remember { FocusRequester() }
     var picking by rememberSaveable { mutableStateOf<DateField?>(null) }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            ChoicePill(
+                text = stringResource(Res.string.date_last_7),
                 selected = quickDate == QuickDate.LAST_7,
                 onClick = { onQuickDate(QuickDate.LAST_7) },
-                label = { Text(stringResource(Res.string.date_last_7)) },
-                modifier = Modifier
-                    .outerFocusRing(8.dp)
-                    .choiceState(quickDate == QuickDate.LAST_7)
+                modifier = Modifier.focusRequester(firstChip)
             )
-            FilterChip(
+            ChoicePill(
+                text = stringResource(Res.string.date_last_30),
                 selected = quickDate == QuickDate.LAST_30,
-                onClick = { onQuickDate(QuickDate.LAST_30) },
-                label = { Text(stringResource(Res.string.date_last_30)) },
-                modifier = Modifier
-                    .outerFocusRing(8.dp)
-                    .choiceState(quickDate == QuickDate.LAST_30)
+                onClick = { onQuickDate(QuickDate.LAST_30) }
             )
-            FilterChip(
-                selected = false,
-                onClick = { onQuickDate(null) },
-                label = { Text(stringResource(Res.string.date_clear)) },
-                // 고르는 칩이 아니라 누르는 단추다 — 화면 읽기에 "선택 안 됨"으로 읽히지 않게
-                modifier = Modifier
-                    .outerFocusRing(8.dp)
-                    .semantics { role = Role.Button }
-            )
+            if (from != null || to != null) {
+                TextButton(
+                    onClick = {
+                        // 이 단추가 사라지므로 키보드 초점을 옆 칩으로 옮긴다
+                        firstChip.requestFocus()
+                        onQuickDate(null)
+                    },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ),
+                    modifier = Modifier.outerFocusRing().heightIn(min = 48.dp)
+                ) { Text(stringResource(Res.string.date_clear)) }
+            }
         }
         val fromField: @Composable (Modifier) -> Unit = {
             DateField(
@@ -143,40 +140,25 @@ fun DateRangeFields(
                 modifier = it
             )
         }
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            // 좁으면(200% 확대한 폰) 위아래로 — 나란히 두면 이름표가 한 글자씩 꺾인다
-            if (maxWidth < SideBySideMinWidth) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    fromField(Modifier.fillMaxWidth())
-                    toField(Modifier.fillMaxWidth())
-                }
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    fromField(Modifier.weight(1f))
-                    toField(Modifier.weight(1f))
-                }
-            }
-        }
+        FieldPair(first = fromField, second = toField)
         when {
             error != null -> Text(
                 text = error.resolve(),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(horizontal = 16.dp).statusMessage()
+                modifier = Modifier.statusMessage()
             )
 
             from == null && to == null -> Text(
                 text = stringResource(Res.string.date_default),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         Text(
             text = stringResource(Res.string.filter_date_hint),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 

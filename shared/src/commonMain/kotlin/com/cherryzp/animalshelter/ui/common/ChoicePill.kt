@@ -2,7 +2,7 @@ package com.cherryzp.animalshelter.ui.common
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -50,10 +50,10 @@ fun ChoicePill(
         modifier = modifier.outerFocusRing().clip(CircleShape).then(choose)
     ) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
-                .heightIn(min = 48.dp)
+                .defaultMinSize(minWidth = 56.dp, minHeight = 48.dp)
                 .padding(start = if (selected) 10.dp else 12.dp, end = 12.dp)
         ) {
             if (selected) {

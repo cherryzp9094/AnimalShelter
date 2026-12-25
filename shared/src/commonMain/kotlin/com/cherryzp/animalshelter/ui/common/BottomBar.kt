@@ -31,8 +31,8 @@ fun isHeightCompact(): Boolean = !currentWindowAdaptiveInfoV2().windowSizeClass
 /** 이보다 좁은 바는 좁은 배치. */
 private val NarrowBarWidth = 280.dp
 
-/** 하단 고정 바(상세 전화·필터 초기화/검색하기)의 버튼 최소 높이 — 06 6절 48dp(M3 기본 40dp, 3d 점검 A4). */
-val BottomBarButtonHeight = 48.dp
+/** 하단 고정 바(상세 전화·필터 초기화/검색하기)의 버튼 최소 높이(DESIGN.md 52dp). */
+val BottomBarButtonHeight = 52.dp
 
 /**
  * 하단 고정 바의 inset(Phase 3 검토 R6): `safeDrawing`에서 IME를 뺀 가로·아래. 시스템 바·카메라 컷아웃은 피하고

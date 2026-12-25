@@ -10,6 +10,7 @@ object TestTags {
     const val DETAIL_TITLE = "detail_title"
     const val DETAIL_SCROLL = "detail_scroll"
     const val DETAIL_SHARE = "detail_share"
+    const val FILTER_MORE = "filter:more"
     const val FILTER_APPLY = "filter_apply"
     const val QUICK_CHIPS = "quick_chips"
     const val QUICK_NOTICING = "quick_noticing"

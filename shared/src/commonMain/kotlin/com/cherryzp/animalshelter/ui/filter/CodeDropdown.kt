@@ -9,6 +9,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,6 +34,7 @@ import com.cherryzp.animalshelter.ui.common.innerFocusRing
 import com.cherryzp.animalshelter.ui.common.outerFocusRing
 import com.cherryzp.animalshelter.ui.common.progressName
 import com.cherryzp.animalshelter.ui.common.statusMessage
+import com.cherryzp.animalshelter.ui.theme.DialogShape
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -109,7 +111,7 @@ fun <T> CodeDropdown(
             },
             supportingText = when {
                 !enabled && disabledHint != null -> {
-                    { Text(disabledHint) }
+                    { Text(disabledHint, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
 
                 data == null && error != null -> {
@@ -149,7 +151,11 @@ fun <T> CodeDropdown(
                     enabled
                 )
         )
-        ExposedDropdownMenu(expanded = expanded && enabled, onDismissRequest = ::close) {
+        ExposedDropdownMenu(
+            expanded = expanded && enabled,
+            onDismissRequest = ::close,
+            shape = DialogShape
+        ) {
             when {
                 shown == null && error == null -> DropdownMenuItem(
                     text = {

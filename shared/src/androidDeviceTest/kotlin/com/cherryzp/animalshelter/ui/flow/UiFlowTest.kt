@@ -213,4 +213,8 @@ class UiFlowTest {
     /** T23 필터 "사망으로 끝난 공고도 보기" — 상태 전체에서만, 켜면 검색 조건과 칩(5d). */
     @Test
     fun t23IncludeDeathsFilter() = runFlowTest { includeDeathsFilterFlow(it) }
+
+    /** T24 성별·중성화 접기 — 고른 값은 접어도 글로 남고, 다시 열면 펼쳐져 있다. */
+    @Test
+    fun t24MoreFilters() = runFlowTest { moreFiltersFlow(it) }
 }

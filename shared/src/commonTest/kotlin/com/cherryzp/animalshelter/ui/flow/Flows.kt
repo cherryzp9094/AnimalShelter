@@ -53,6 +53,7 @@ import com.cherryzp.animalshelter.model.ListLayout
 import com.cherryzp.animalshelter.model.Neutered
 import com.cherryzp.animalshelter.model.NoticeState
 import com.cherryzp.animalshelter.model.SearchFilter
+import com.cherryzp.animalshelter.model.Sex
 import com.cherryzp.animalshelter.model.SortOrder
 import com.cherryzp.animalshelter.navigation.AnimalDetailKey
 import com.cherryzp.animalshelter.navigation.AnimalListKey
@@ -79,6 +80,7 @@ import com.cherryzp.animalshelter.resources.kind_cat
 import com.cherryzp.animalshelter.resources.list_load_more_failed
 import com.cherryzp.animalshelter.resources.photo_a11y
 import com.cherryzp.animalshelter.resources.photo_counter
+import com.cherryzp.animalshelter.resources.sex_male
 import com.cherryzp.animalshelter.resources.sort_closing_soon
 import com.cherryzp.animalshelter.resources.sort_latest
 import com.cherryzp.animalshelter.resources.state_notice
@@ -1262,4 +1264,29 @@ suspend fun ComposeUiTest.includeDeathsFilterFlow(fakes: FlowFakes) {
     awaitCondition("조건 줄에 $chip") {
         onAllNodes(hasText(chip, substring = true)).fetchSemanticsNodes().isNotEmpty()
     }
+}
+
+/**
+ * T24: 성별·중성화는 접혀 있다 → 펼쳐 수컷을 고르고 접으면 고른 값이 글로 남는다 → [검색하기] → 다시 열면 펼쳐져 있다.
+ */
+@OptIn(ExperimentalTestApi::class)
+suspend fun ComposeUiTest.moreFiltersFlow(fakes: FlowFakes) {
+    fakes.animals.results.value = listOf3()
+    val maleChoice = hasTestTag(TestTags.choice("sex", Sex.MALE))
+    val male = getString(Res.string.sex_male)
+
+    awaitTag(TestTags.OPEN_FILTER).performClick()
+    awaitTag(TestTags.FILTER_MORE)
+    assertEquals(0, onAllNodes(maleChoice).fetchSemanticsNodes().size)
+
+    onNodeWithTag(TestTags.FILTER_MORE).performScrollTo().performClick()
+    awaitTag(TestTags.choice("sex", Sex.MALE)).performScrollTo().performClick()
+    onNodeWithTag(TestTags.FILTER_MORE).performScrollTo().performClick()
+    awaitCondition("접힘") { onAllNodes(maleChoice).fetchSemanticsNodes().isEmpty() }
+    onNode(hasTestTag(TestTags.FILTER_MORE) and hasText(male)).assertExists()
+
+    awaitTag(TestTags.FILTER_APPLY).performClick()
+    awaitCondition("검색 조건 수컷") { fakes.animals.searchCalls.lastOrNull()?.sex == Sex.MALE }
+    awaitTag(TestTags.OPEN_FILTER).performClick()
+    awaitTag(TestTags.choice("sex", Sex.MALE))
 }

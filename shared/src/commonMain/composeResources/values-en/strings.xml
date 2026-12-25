@@ -84,7 +84,9 @@
     <string name="detail_kind_dog">Dog</string>
     <string name="detail_kind_cat">Cat</string>
     <string name="title_filter">Filters</string>
-    <string name="filter_kind">Species</string>
+    <string name="filter_kind_breed">Animal and breed</string>
+    <string name="filter_more">More: sex and neutering</string>
+    <string name="filter_less">Hide sex and neutering</string>
     <string name="filter_breed">Breed</string>
     <string name="filter_date">Intake date</string>
     <string name="filter_date_hint">The date the shelter took the animal in. Notices can appear days later, so choose a wide range.</string>

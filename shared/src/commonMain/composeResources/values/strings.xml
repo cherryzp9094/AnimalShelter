@@ -82,7 +82,9 @@
     <string name="detail_kind_dog">개</string>
     <string name="detail_kind_cat">고양이</string>
     <string name="title_filter">검색 조건</string>
-    <string name="filter_kind">축종</string>
+    <string name="filter_kind_breed">축종과 품종</string>
+    <string name="filter_more">성별, 중성화 더 보기</string>
+    <string name="filter_less">성별, 중성화 접기</string>
     <string name="filter_breed">품종</string>
     <string name="filter_date">접수일</string>
     <string name="filter_date_hint">보호소가 접수한 날 기준이에요. 공고가 며칠 늦게 올라올 수 있어 넉넉히 고르세요.</string>

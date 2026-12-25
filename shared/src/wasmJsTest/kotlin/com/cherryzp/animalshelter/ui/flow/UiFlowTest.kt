@@ -208,6 +208,10 @@ class UiFlowTest {
     @Test
     fun t23IncludeDeathsFilter() = runFlowTest { includeDeathsFilterFlow(it) }
 
+    /** T24 성별·중성화 접기 — 고른 값은 접어도 글로 남고, 다시 열면 펼쳐져 있다. */
+    @Test
+    fun t24MoreFilters() = runFlowTest { moreFiltersFlow(it) }
+
     // T11 기본 모션(t11DefaultMotionKeepsBothScreensDuringTransition)은 기기에만 둔다 — CMP 웹의 Nav3 기본 전환이
     // None이라(navigation3-ui NavDisplay.web.kt) 웹에는 비교할 전환이 없다(4a 검토 F4).
 }
