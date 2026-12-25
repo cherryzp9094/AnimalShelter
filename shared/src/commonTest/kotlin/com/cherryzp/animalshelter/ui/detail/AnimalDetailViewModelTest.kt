@@ -26,11 +26,13 @@ import com.cherryzp.animalshelter.resources.address_copied
 import com.cherryzp.animalshelter.resources.bookmark_added
 import com.cherryzp.animalshelter.resources.bookmark_removed
 import com.cherryzp.animalshelter.resources.bookmark_save_failed
+import com.cherryzp.animalshelter.resources.closed_unknown
 import com.cherryzp.animalshelter.resources.date_range
 import com.cherryzp.animalshelter.resources.error_network
 import com.cherryzp.animalshelter.resources.external_open_failed
 import com.cherryzp.animalshelter.resources.hours_range
 import com.cherryzp.animalshelter.resources.share_copied
+import com.cherryzp.animalshelter.resources.today_call_first
 import com.cherryzp.animalshelter.resources.today_hours
 import com.cherryzp.animalshelter.testing.FakeClock
 import com.cherryzp.animalshelter.testing.content
@@ -185,6 +187,7 @@ class AnimalDetailViewModelTest {
         )
 
         assertNotNull(env.state.detail)
+        assertTrue(env.state.isRefreshFailed)
         assertNull(env.state.error)
         assertEquals(
             UiMessage(uiText(Res.string.error_network), MessageAction.RETRY),
@@ -257,7 +260,9 @@ class AnimalDetailViewModelTest {
         assertEquals(MapTarget(33.45, 126.4, "제2동물보호센터"), env.state.map)
         assertEquals(
             listOf(
-                uiText(Res.string.today_hours, uiText(Res.string.hours_range, "09:00", "18:00"))
+                uiText(Res.string.today_hours, uiText(Res.string.hours_range, "09:00", "18:00")),
+                uiText(Res.string.closed_unknown),
+                uiText(Res.string.today_call_first)
             ),
             env.state.shelterToday
         )

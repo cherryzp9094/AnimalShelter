@@ -7,7 +7,7 @@ import com.cherryzp.animalshelter.data.repository.BookmarkRepository
 import com.cherryzp.animalshelter.data.repository.SettingsRepository
 import com.cherryzp.animalshelter.model.Bookmark
 import com.cherryzp.animalshelter.model.ListLayout
-import com.cherryzp.animalshelter.model.todayInSeoul
+import com.cherryzp.animalshelter.model.seoulTodayStream
 import com.cherryzp.animalshelter.resources.Res
 import com.cherryzp.animalshelter.resources.bookmark_removed
 import com.cherryzp.animalshelter.resources.bookmark_save_failed
@@ -66,11 +66,11 @@ class BookmarkListViewModel(
         bookmarks.getBookmarksStream(),
         layout,
         endpoint,
-        local
-    ) { list, layout, endpoint, local ->
-        val today = clock.todayInSeoul()
+        local,
+        clock.seoulTodayStream()
+    ) { list, layout, endpoint, local, today ->
         BookmarkListUiState(
-            items = list.map { it.animal.toCardUi(today, endpoint, isBookmarked = true) },
+            items = list.map { it.toCardUi(today, endpoint) },
             layout = layout,
             isEmpty = list.isEmpty(),
             message = local.message,

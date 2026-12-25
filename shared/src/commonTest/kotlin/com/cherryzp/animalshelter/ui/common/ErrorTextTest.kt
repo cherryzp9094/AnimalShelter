@@ -8,6 +8,8 @@ import com.cherryzp.animalshelter.resources.error_network
 import com.cherryzp.animalshelter.resources.error_parse
 import com.cherryzp.animalshelter.resources.error_quota
 import com.cherryzp.animalshelter.resources.error_server
+import com.cherryzp.animalshelter.resources.error_source_down
+import com.cherryzp.animalshelter.resources.error_too_many_requests
 import com.cherryzp.animalshelter.resources.sort_too_many
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,7 +31,7 @@ class ErrorTextTest {
             val error = ApiError.Gateway(code, null)
             assertEquals(uiText(Res.string.error_key), error.toUiText(isDebug = false))
             assertEquals(uiText(Res.string.error_key_code, code), error.toUiText(isDebug = true))
-            assertTrue(error.canRetry())
+            assertFalse(error.canRetry())
         }
     }
 
@@ -44,12 +46,20 @@ class ErrorTextTest {
             ApiError.Service("99", "x").toUiText(false)
         )
         assertEquals(uiText(Res.string.error_server, "500"), ApiError.Http(500).toUiText(false))
+        assertEquals(
+            uiText(Res.string.error_too_many_requests),
+            ApiError.Http(429).toUiText(false)
+        )
+        assertTrue(ApiError.Http(429).canRetry())
     }
 
     @Test
-    fun `연결 실패·중계 실패는 error_network, 파싱은 error_parse`() {
+    fun `연결 실패는 error_network, 중계 실패는 error_source_down, 파싱은 error_parse`() {
         assertEquals(uiText(Res.string.error_network), ApiError.Network.toUiText(false))
-        assertEquals(uiText(Res.string.error_network), ApiError.RelayUnavailable.toUiText(false))
+        assertEquals(
+            uiText(Res.string.error_source_down),
+            ApiError.RelayUnavailable.toUiText(false)
+        )
         assertEquals(uiText(Res.string.error_parse), ApiError.Parse("<html>").toUiText(false))
         assertTrue(ApiError.Network.canRetry())
     }

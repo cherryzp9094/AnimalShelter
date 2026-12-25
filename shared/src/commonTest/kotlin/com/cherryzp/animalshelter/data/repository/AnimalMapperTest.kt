@@ -62,12 +62,20 @@ class AnimalMapperTest {
         assertEquals(ParsedWeight(12.0, null), parseWeight("12(Kg)"))
         assertNull(parseWeight("400(Kg)"))
         assertNull(parseWeight("0(Kg)"))
+        assertNull(parseWeight("063(Kg)")) // 0.63인지 63인지 모른다
         assertNull(parseWeight("(Kg)"))
         assertNull(parseWeight(null))
         val animal = AbandonmentItemDto(desertionNo = "1", weight = "400(Kg)").toAnimal()!!
         assertNull(animal.weightKg)
         assertNull(animal.weightMaxKg)
         assertEquals("400(Kg)", animal.weightText)
+
+        // 60일 미만인데 15kg이 넘으면 입력 실수로 본다
+        fun baby(weight: String) =
+            AbandonmentItemDto(desertionNo = "1", age = "2026(60일미만)(년생)", weight = weight)
+                .toAnimal()!!
+        assertNull(baby("37(Kg)").weightKg)
+        assertEquals(3.7, baby("3.7(Kg)").weightKg)
     }
 
     @Test

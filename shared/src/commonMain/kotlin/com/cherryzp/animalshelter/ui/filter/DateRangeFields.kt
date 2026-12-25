@@ -43,6 +43,7 @@ import com.cherryzp.animalshelter.resources.date_last_30
 import com.cherryzp.animalshelter.resources.date_last_7
 import com.cherryzp.animalshelter.resources.date_picker_title
 import com.cherryzp.animalshelter.resources.filter_date_from
+import com.cherryzp.animalshelter.resources.filter_date_hint
 import com.cherryzp.animalshelter.resources.filter_date_to
 import com.cherryzp.animalshelter.ui.common.QuickDate
 import com.cherryzp.animalshelter.ui.common.UiText
@@ -68,7 +69,7 @@ fun pickerMillisToDate(millis: Long): LocalDate =
 private enum class DateField { FROM, TO }
 
 /**
- * 구조 날짜(03 2.2, 브리핑 A18): 빠른 칩(최근 7일·30일·지우기) + 시작·종료 읽기 전용 칸(누르면 날짜 선택).
+ * 접수일(03 2.2, 브리핑 A18): 빠른 칩(최근 7일·30일·지우기) + 시작·종료 읽기 전용 칸(누르면 날짜 선택).
  * 칸 아래에 인라인 오류, 비어 있으면 "최근 1개월"(API 기본 창).
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -134,6 +135,12 @@ fun DateRangeFields(
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
         }
+        Text(
+            text = stringResource(Res.string.filter_date_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
     }
 
     picking?.let { field ->

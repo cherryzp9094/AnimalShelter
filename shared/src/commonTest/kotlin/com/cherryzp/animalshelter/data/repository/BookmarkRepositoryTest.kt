@@ -51,6 +51,7 @@ class BookmarkRepositoryTest {
             assertEquals(listOf("B", "A"), bookmarks.map { it.animal.desertionNo })
             assertEquals("갱신", bookmarks[1].animal.kindName)
             assertEquals(clock.now() - 1.hours, bookmarks[1].savedAt)
+            assertEquals(clock.now(), bookmarks[1].fetchedAt)
             assertTrue(repo.isBookmarkedStream("A").first())
 
             repo.remove("A")

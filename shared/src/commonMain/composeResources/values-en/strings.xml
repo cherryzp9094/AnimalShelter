@@ -32,15 +32,18 @@
         <item quantity="one">%1$s animal</item>
         <item quantity="other">%1$s animals</item>
     </plurals>
+    <string name="list_total_count_about">About %1$s animals</string>
     <string name="list_noticing_count">%1$s posted</string>
     <string name="list_end">That’s all</string>
+    <string name="list_end_month">That’s all. To see animals taken in over a month ago, widen the intake dates.</string>
     <string name="list_load_more_failed">Couldn’t load more.</string>
     <string name="empty_results">No animals match your filters.</string>
+    <string name="empty_results_month">No matches in the last month. Widen the intake dates or change your filters.</string>
     <string name="empty_change_filter">Change filters</string>
     <string name="status_noticing">Posted</string>
     <string name="status_protecting">In care</string>
-    <string name="status_ended">Closed</string>
-    <string name="status_ended_reason">Closed · %1$s</string>
+    <string name="status_ended">Ended</string>
+    <string name="status_ended_reason">Ended · %1$s</string>
     <string name="status_unknown">Unknown status</string>
     <string name="dday">D-%1$d</string>
     <string name="dday_today">Ends today</string>
@@ -60,7 +63,7 @@
     <string name="neuter_no">Not neutered</string>
     <string name="neuter_unknown">Neutering unknown</string>
     <string name="age_year">Born %1$d</string>
-    <string name="age_under_two_months">Under 2 months</string>
+    <string name="age_under_two_months">Under 2 months at intake</string>
     <string name="age_under_two_months_short">Under 2 mo</string>
     <string name="weight_kg">%1$s kg</string>
     <string name="weight_kg_range">%1$s–%2$s kg</string>
@@ -73,7 +76,8 @@
     <string name="title_filter">Filters</string>
     <string name="filter_kind">Species</string>
     <string name="filter_breed">Breed</string>
-    <string name="filter_date">Rescue date</string>
+    <string name="filter_date">Intake date</string>
+    <string name="filter_date_hint">The date the shelter took the animal in. Notices can appear days later, so choose a wide range.</string>
     <string name="filter_region">Region</string>
     <string name="filter_state">Status</string>
     <string name="filter_sex">Sex</string>
@@ -109,12 +113,14 @@
     <string name="bookmark_added">Bookmarked.</string>
     <string name="bookmark_removed">Bookmark removed.</string>
     <string name="bookmark_save_failed">Couldn’t save the bookmark.</string>
-    <string name="error_quota">Daily quota exceeded. Try again tomorrow.</string>
-    <string name="error_key">Can’t load data: service key problem.</string>
+    <string name="error_quota">This service has used up its lookups for today. Please come back tomorrow, or visit animal.go.kr.</string>
+    <string name="error_key">Something is wrong with this service right now. You can visit animal.go.kr instead.</string>
     <string name="error_key_code">Can’t load data: service key problem. (code %1$s)</string>
-    <string name="error_server">The server rejected the request. (code %1$s)</string>
-    <string name="error_network">No network connection.</string>
-    <string name="error_parse">Couldn’t read the response.</string>
+    <string name="error_server">The public data server has a problem. Please try again shortly. (code %1$s)</string>
+    <string name="error_source_down">The public data server isn’t responding. Please try again shortly.</string>
+    <string name="error_too_many_requests">Too many requests. Please try again in a minute.</string>
+    <string name="error_network">You’re offline. Check your connection and try again.</string>
+    <string name="error_parse">Couldn’t read the data. Please try again shortly.</string>
     <string name="action_call_shelter">Call shelter</string>
     <string name="action_share">Share</string>
     <string name="action_open_map">Open in maps</string>
@@ -122,13 +128,15 @@
     <string name="action_go_to_list">Go to list</string>
     <string name="detail_status_noticing_hint">The notice is open. The shelter is looking for the owner.</string>
     <string name="detail_status_protecting_hint">The notice period has ended; the animal is in the shelter’s care. Ask the shelter about adoption.</string>
+    <string name="detail_status_no_period_hint">No notice period is listed. Please check with the shelter.</string>
     <string name="detail_status_ended_hint">Care has ended.</string>
     <string name="detail_notice_gone">This notice is no longer available. Showing saved details.</string>
+    <string name="detail_notice_not_refreshed">Couldn’t refresh. This is saved information and may be out of date.</string>
     <string name="detail_not_found">Couldn’t find this notice. It may have expired or the link may be wrong.</string>
     <string name="detail_hidden">This notice is no longer shown.</string>
     <string name="section_notice">Notice</string>
     <string name="section_traits">Traits</string>
-    <string name="section_found">Found</string>
+    <string name="section_found">Intake</string>
     <string name="section_health">Health</string>
     <string name="section_shelter">Shelter</string>
     <string name="section_promotions">Shelter notices</string>
@@ -137,7 +145,7 @@
     <string name="label_notice_period">Notice period</string>
     <string name="label_end_reason">Reason</string>
     <string name="label_data_updated">Data updated</string>
-    <string name="label_happen_date">Received on</string>
+    <string name="label_happen_date">Intake date</string>
     <string name="label_happen_place">Found at</string>
     <string name="label_color">Color</string>
     <string name="label_age">Age</string>
@@ -150,6 +158,7 @@
     <string name="label_health_check">Health checks</string>
     <string name="label_rfid">Registration no.</string>
     <string name="label_shelter_tel">Phone</string>
+    <string name="label_shelter_tel_other">Other number on file</string>
     <string name="label_shelter_address">Address</string>
     <string name="label_org_name">Authority</string>
     <plurals name="age_approx">
@@ -157,6 +166,7 @@
         <item quantity="other">About %1$d years old</item>
     </plurals>
     <string name="age_under_one">Under 1 year</string>
+    <string name="age_up_to_one">1 year or younger</string>
     <string name="promo_adoption_process">Adoption process</string>
     <string name="promo_adoption_support">Adoption support</string>
     <string name="promo_volunteer">Volunteering</string>
@@ -168,7 +178,14 @@
     <string name="disclaimer">Shown as published in public data. It may differ from reality; please confirm with the shelter.</string>
     <string name="today_hours">Today %1$s</string>
     <string name="today_adoption">Adoption %1$s</string>
-    <string name="today_closed">Closed %1$s</string>
+    <string name="today_closed">Closed on %1$s</string>
+    <string name="today_is_closed">Closed today (%1$s)</string>
+    <string name="today_holiday_unsure">Today is a public holiday. Please call to check if it’s open.</string>
+    <string name="today_call_first">Call before you visit</string>
+    <string name="weekday_hours">Weekdays %1$s</string>
+    <string name="weekend_hours">Weekends %1$s</string>
+    <string name="weekend_unknown">Call for weekend hours</string>
+    <string name="closed_unknown">Closing days not listed</string>
     <string name="hours_range">%1$s–%2$s</string>
     <string name="hours_all_day">24 hours</string>
     <string name="address_copied">Address copied.</string>
@@ -182,6 +199,7 @@
     <string name="action_call">Call</string>
     <string name="title_bookmarks">Bookmarks</string>
     <string name="empty_bookmarks">You haven’t bookmarked any animals yet.</string>
+    <string name="bookmark_saved_info">Saved info from %1$s</string>
     <string name="bookmarks_recovered">Couldn’t read your bookmarks, so the list was reset.</string>
     <string name="title_shelter">Shelter</string>
     <string name="action_shelter_notices">Notices from this shelter</string>
@@ -217,6 +235,7 @@
     <string name="label_data_date">Data as of</string>
     <string name="shelter_limited_info">This shelter has no detailed listing.</string>
     <string name="shelter_stale_notice">May be outdated (as of %1$s).</string>
+    <string name="shelter_no_date_notice">It’s unknown when this was registered.</string>
     <string name="shelter_not_found">Shelter details not found.</string>
     <string name="setting_list_layout">List layout</string>
     <string name="layout_grid">Grid · 2 columns</string>

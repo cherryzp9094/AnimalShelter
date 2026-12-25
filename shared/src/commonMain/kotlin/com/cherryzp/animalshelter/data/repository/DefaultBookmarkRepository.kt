@@ -20,7 +20,13 @@ internal class DefaultBookmarkRepository(
     override fun getBookmarksStream(): Flow<List<Bookmark>> = store.data.map { data ->
         data.order.mapNotNull { no ->
             data.entries[no]?.let {
-                Bookmark(it.animal, Instant.fromEpochMilliseconds(it.savedAtMillis))
+                Bookmark(
+                    animal = it.animal,
+                    savedAt = Instant.fromEpochMilliseconds(it.savedAtMillis),
+                    fetchedAt = Instant.fromEpochMilliseconds(
+                        it.fetchedAtMillis ?: it.savedAtMillis
+                    )
+                )
             }
         }
     }.distinctUntilChanged()
@@ -37,7 +43,7 @@ internal class DefaultBookmarkRepository(
                 data.withSnapshot(existing, animal)
             } else {
                 BookmarkData(
-                    entries = data.entries + (no to StoredBookmark(animal, now)),
+                    entries = data.entries + (no to StoredBookmark(animal, now, now)),
                     order = listOf(no) + data.order.filter { it != no }
                 )
             }
@@ -58,7 +64,13 @@ internal class DefaultBookmarkRepository(
             order.add(index.coerceIn(0, order.size), no)
             BookmarkData(
                 entries = data.entries +
-                    (no to StoredBookmark(bookmark.animal, bookmark.savedAt.toEpochMilliseconds())),
+                    (
+                        no to StoredBookmark(
+                            bookmark.animal,
+                            bookmark.savedAt.toEpochMilliseconds(),
+                            bookmark.fetchedAt.toEpochMilliseconds()
+                        )
+                        ),
                 order = order
             )
         }
@@ -85,6 +97,10 @@ internal class DefaultBookmarkRepository(
         } else {
             animal
         }
-        return copy(entries = entries + (animal.desertionNo to existing.copy(animal = merged)))
+        val updated = existing.copy(
+            animal = merged,
+            fetchedAtMillis = clock.now().toEpochMilliseconds()
+        )
+        return copy(entries = entries + (animal.desertionNo to updated))
     }
 }

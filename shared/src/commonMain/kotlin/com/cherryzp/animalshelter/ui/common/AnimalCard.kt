@@ -83,13 +83,14 @@ fun AnimalCard(
     val typography = MaterialTheme.typography
     val facts = ui.facts.map { it.resolve() }
     val appearance = ui.appearance.map { it.resolve() }
+    val savedInfo = ui.savedInfo?.resolve()
     val a11y = cardA11ySentence(
         title = ui.titleParts.map { it.resolve() },
         shelterLine = ui.shelterLine,
         status = ui.status.a11y.resolve(),
         bookmarked = if (ui.isBookmarked) stringResource(Res.string.a11y_bookmarked) else null,
         happenPlace = if (large) ui.happenPlace else null
-    )
+    ).let { if (savedInfo != null) "$it, $savedInfo" else it }
     val twoLines = !large && LocalDensity.current.fontScale >= TWO_LINE_FONT_SCALE
     // 키보드 초점 링(4a M1): 키보드 입력 모드에서 카드에 초점이 오면 바깥 3dp secondary 테두리를 2dp 띄워 그린다
     // (Material Web 초점 링). 선택 표시(안쪽 2dp primary, D7)와 같이 보일 수 있다
@@ -169,6 +170,14 @@ fun AnimalCard(
                     CardRow.APPEARANCE -> Text(
                         text = appearance.joinToString(PART_SEPARATOR),
                         style = typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    CardRow.SAVED_INFO -> Text(
+                        text = savedInfo.orEmpty(),
+                        style = typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis

@@ -30,6 +30,7 @@ import com.cherryzp.animalshelter.resources.filter_none
 import com.cherryzp.animalshelter.resources.list_load_more_failed
 import com.cherryzp.animalshelter.resources.list_noticing_count
 import com.cherryzp.animalshelter.resources.list_total_count
+import com.cherryzp.animalshelter.resources.list_total_count_about
 import com.cherryzp.animalshelter.resources.sort_too_many
 import com.cherryzp.animalshelter.testing.FakeClock
 import com.cherryzp.animalshelter.testing.content
@@ -358,15 +359,19 @@ class AnimalListViewModelTest {
     }
 
     @Test
-    fun `헤더는 쉼표 숫자, 마감 임박순이면 공고중 n마리, 모르면 없음`() = runVmTest {
+    fun `헤더는 쉼표 숫자(남은 쪽이 있으면 어림), 마감 임박순이면 공고중 n마리, 모르면 없음`() = runVmTest {
         val latest = Env(initial = loaded(totalCount = 7544)).also { subscribe(it) }
+        val complete =
+            Env(initial = loaded(totalCount = 7544, hasMore = false)).also { subscribe(it) }
         val closing = Env(
             initial = loaded(sort = SortOrder.CLOSING_SOON, totalCount = 1234, hasMore = false)
         )
             .also { subscribe(it) }
         val unknown = Env(initial = loaded(totalCount = null)).also { subscribe(it) }
 
-        assertEquals(pluralText(Res.plurals.list_total_count, 7544, "7,544"), latest.state.header)
+        // 뒤쪽 사망 종료를 아직 셀 수 없으면 어림수, 다 받았으면 정확한 수
+        assertEquals(uiText(Res.string.list_total_count_about, "7,500"), latest.state.header)
+        assertEquals(pluralText(Res.plurals.list_total_count, 7544, "7,544"), complete.state.header)
         assertEquals(uiText(Res.string.list_noticing_count, "1,234"), closing.state.header)
         assertNull(unknown.state.header)
     }

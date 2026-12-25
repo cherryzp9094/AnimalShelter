@@ -89,5 +89,8 @@ data class AnimalPage(
     val hasMore: Boolean get() = items.isNotEmpty() && pageNo * numOfRows < totalCount
 }
 
-/** 북마크 한 건. `savedAt`은 처음 저장한 시각(스냅샷을 갱신해도 그대로). */
-data class Bookmark(val animal: Animal, val savedAt: Instant)
+/**
+ * 북마크 한 건. `savedAt`은 처음 저장한 시각(스냅샷을 갱신해도 그대로), `fetchedAt`은 스냅샷을 받은 시각 —
+ * 북마크 목록은 새로 조회하지 않으므로 카드가 언제 정보인지 이것으로 알린다.
+ */
+data class Bookmark(val animal: Animal, val savedAt: Instant, val fetchedAt: Instant = savedAt)

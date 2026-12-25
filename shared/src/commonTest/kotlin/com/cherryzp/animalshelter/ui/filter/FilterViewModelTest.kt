@@ -165,6 +165,12 @@ class FilterViewModelTest {
         assertEquals(LocalDate(2026, 10, 6), e.state.filter.dateFrom)
         assertEquals(QuickDate.LAST_30, e.state.quickDate)
 
+        // 직접 고르면 "최근 n일"이 아니다
+        e.vm.onDateFromPicked(LocalDate(2026, 10, 7))
+        advanceUntilIdle()
+        assertNull(e.state.filter.recentDays)
+        assertNull(e.state.quickDate)
+
         e.vm.onQuickDate(null)
         advanceUntilIdle()
         assertNull(e.state.filter.dateFrom)
@@ -265,6 +271,7 @@ class FilterViewModelTest {
                     kindName = "한국 고양이",
                     dateFrom = LocalDate(2026, 10, 29),
                     dateTo = today,
+                    recentDays = 7,
                     sidoCode = "6110000",
                     sidoName = "서울특별시",
                     sigunguCode = "3220000",

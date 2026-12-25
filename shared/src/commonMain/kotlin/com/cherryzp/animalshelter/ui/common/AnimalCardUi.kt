@@ -13,6 +13,7 @@ import kotlinx.datetime.LocalDate
  * @property facts 2행 부분(성별 · 나이 · 체중) — 있는 것만, 화면이 " · "로 잇는다
  * @property appearance 4행 부분(색상 · 특징) — 1열 카드만 보인다
  * @property titleParts 접근성 문장의 제목 부분(P10 — 품종 · 성별 · 나이)
+ * @property savedInfo 북마크 카드만 — 오늘 받은 정보가 아니면 "12월 1일에 저장한 정보"
  */
 @Immutable
 data class AnimalCardUi(
@@ -28,10 +29,11 @@ data class AnimalCardUi(
     val happenPlace: String?,
     val titleParts: List<UiText>,
     val isBookmarked: Boolean,
+    val savedInfo: UiText? = null,
 )
 
 /** 카드 글자 행(중간 검토 F1). */
-enum class CardRow { BREED, FACTS, SHELTER, APPEARANCE, HAPPEN_PLACE }
+enum class CardRow { BREED, FACTS, SHELTER, APPEARANCE, HAPPEN_PLACE, SAVED_INFO }
 
 /**
  * 이 형태에서 보일 글자 행(값이 있는 것만, 위에서 아래 순서). 2열([ListLayout.GRID])은 품종 / 성별 · 나이 · 체중 /
@@ -45,4 +47,5 @@ fun AnimalCardUi.visibleRows(layout: ListLayout): List<CardRow> = buildList {
         if (appearance.isNotEmpty()) add(CardRow.APPEARANCE)
         if (happenPlace != null) add(CardRow.HAPPEN_PLACE)
     }
+    if (savedInfo != null) add(CardRow.SAVED_INFO)
 }

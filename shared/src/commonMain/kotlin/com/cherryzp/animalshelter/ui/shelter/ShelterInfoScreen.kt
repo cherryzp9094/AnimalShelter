@@ -61,10 +61,10 @@ import com.cherryzp.animalshelter.resources.label_designated_on
 import com.cherryzp.animalshelter.resources.label_jibun_address
 import com.cherryzp.animalshelter.resources.label_road_address
 import com.cherryzp.animalshelter.resources.label_shelter_tel
+import com.cherryzp.animalshelter.resources.label_shelter_tel_other
 import com.cherryzp.animalshelter.resources.label_target_animals
 import com.cherryzp.animalshelter.resources.section_facilities
 import com.cherryzp.animalshelter.resources.shelter_limited_info
-import com.cherryzp.animalshelter.resources.shelter_stale_notice
 import com.cherryzp.animalshelter.resources.title_shelter
 import com.cherryzp.animalshelter.ui.common.CenteredLoading
 import com.cherryzp.animalshelter.ui.common.MessageSnackbarEffect
@@ -225,6 +225,7 @@ private fun ShelterBody(
         }
         ContactSection(
             tel = tel,
+            otherTel = info?.otherTel,
             roadAddress = roadAddress,
             jibunAddress = info?.jibunAddress,
             map = info?.map,
@@ -242,6 +243,13 @@ private fun ShelterBody(
                         modifier = Modifier.semantics { heading() }
                     )
                 }
+                state.dataNotice?.let {
+                    Text(
+                        text = it.resolve(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 info.hours.forEach { DetailRowView(it) }
             }
         }
@@ -255,7 +263,7 @@ private fun ShelterBody(
         OutlinedButton(onClick = onShowNotices, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(Res.string.action_shelter_notices))
         }
-        if (info != null) DatesSection(info, state.isDataOld)
+        if (info != null) DatesSection(info)
         Text(
             text = stringResource(Res.string.disclaimer),
             style = MaterialTheme.typography.bodySmall,
@@ -268,6 +276,7 @@ private fun ShelterBody(
 @Composable
 private fun ContactSection(
     tel: String?,
+    otherTel: String?,
     roadAddress: String?,
     jibunAddress: String?,
     map: MapTarget?,
@@ -277,10 +286,14 @@ private fun ContactSection(
 ) {
     if (tel == null && roadAddress == null && jibunAddress == null && map == null) return
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        tel?.let {
+        val numbers = listOfNotNull(
+            tel?.let { Res.string.label_shelter_tel to it },
+            otherTel?.let { Res.string.label_shelter_tel_other to it }
+        )
+        numbers.forEach { (label, it) ->
             val callLabel = stringResource(Res.string.action_call)
             LabeledValue(
-                label = stringResource(Res.string.label_shelter_tel),
+                label = stringResource(label),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
@@ -371,9 +384,9 @@ private fun FacilitiesSection(lines: List<List<com.cherryzp.animalshelter.ui.com
     }
 }
 
-/** 기준일: 지정일·데이터 기준일, 2년 넘게 지났으면 안내. */
+/** 기준일: 지정일·데이터 기준일. 오래됐다는 안내는 운영시간 바로 아래에 있다. */
 @Composable
-private fun DatesSection(info: ShelterInfoUi, isDataOld: Boolean) {
+private fun DatesSection(info: ShelterInfoUi) {
     if (info.designatedOn == null && info.dataDate == null) return
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         info.designatedOn?.let {
@@ -384,13 +397,6 @@ private fun DatesSection(info: ShelterInfoUi, isDataOld: Boolean) {
         info.dataDate?.let { date ->
             LabeledValue(label = stringResource(Res.string.label_data_date)) {
                 Text(date, style = numberStyle())
-            }
-            if (isDataOld) {
-                Text(
-                    text = stringResource(Res.string.shelter_stale_notice, date),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         }
     }

@@ -112,7 +112,7 @@ private fun dateText(filter: SearchFilter, today: LocalDate): UiText {
     val from = filter.dateFrom
     val to = filter.dateTo
     if (from == null && to == null) return uiText(Res.string.date_default)
-    return when (quickDateOf(from, to, today)) {
+    return when (quickDateOf(filter, today)) {
         QuickDate.LAST_7 -> uiText(Res.string.date_last_7)
 
         QuickDate.LAST_30 -> uiText(Res.string.date_last_30)

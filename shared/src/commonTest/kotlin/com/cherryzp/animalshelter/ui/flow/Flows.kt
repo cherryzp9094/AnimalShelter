@@ -68,7 +68,7 @@ import com.cherryzp.animalshelter.resources.detail_placeholder
 import com.cherryzp.animalshelter.resources.disclaimer
 import com.cherryzp.animalshelter.resources.empty_bookmarks
 import com.cherryzp.animalshelter.resources.empty_change_filter
-import com.cherryzp.animalshelter.resources.empty_results
+import com.cherryzp.animalshelter.resources.empty_results_month
 import com.cherryzp.animalshelter.resources.error_network
 import com.cherryzp.animalshelter.resources.filter_include_deaths
 import com.cherryzp.animalshelter.resources.filter_include_deaths_disabled
@@ -548,7 +548,7 @@ suspend fun ComposeUiTest.landscapeListBarReturnsFlow(fakes: FlowFakes) {
     }
 
     fakes.animals.results.value = shrunk.copy(items = emptyList(), totalCount = 0)
-    val emptyText = getString(Res.string.empty_results)
+    val emptyText = getString(Res.string.empty_results_month)
     awaitCondition("빈 결과 안내") { onAllNodes(hasText(emptyText)).fetchSemanticsNodes().isNotEmpty() }
     awaitBarExpanded(bar, expanded)
 }

@@ -13,7 +13,7 @@ import com.cherryzp.animalshelter.di.AppConfig
 import com.cherryzp.animalshelter.model.Animal
 import com.cherryzp.animalshelter.model.ShelterInfo
 import com.cherryzp.animalshelter.model.isEndedByDeath
-import com.cherryzp.animalshelter.model.todayInSeoul
+import com.cherryzp.animalshelter.model.seoulTodayStream
 import com.cherryzp.animalshelter.navigation.AnimalDetailKey
 import com.cherryzp.animalshelter.platform.CopyFeedback
 import com.cherryzp.animalshelter.platform.ShareResult
@@ -32,6 +32,7 @@ import com.cherryzp.animalshelter.ui.common.clearIfShown
 import com.cherryzp.animalshelter.ui.common.showsEndedByDeath
 import com.cherryzp.animalshelter.ui.common.toUiText
 import com.cherryzp.animalshelter.ui.common.uiText
+import com.cherryzp.animalshelter.ui.shelter.shelterDataNotice
 import com.cherryzp.animalshelter.ui.shelter.todayParts
 import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
@@ -79,6 +80,7 @@ class AnimalDetailViewModel(
         val animal: Animal? = null,
         val isLoading: Boolean = true,
         val isStale: Boolean = false,
+        val isRefreshFailed: Boolean = false,
         val notFound: Boolean = false,
         val error: ApiError? = null,
         val message: UiMessage? = null,
@@ -117,9 +119,9 @@ class AnimalDetailViewModel(
         local,
         bookmarks.isBookmarkedStream(key.desertionNo),
         shelterInfo,
-        endpoint
-    ) { local, bookmarked, info, endpoint ->
-        val today = clock.todayInSeoul()
+        endpoint,
+        clock.seoulTodayStream()
+    ) { local, bookmarked, info, endpoint, today ->
         val error = local.error?.takeIf { local.animal == null }
         if (local.hidden) {
             return@combine AnimalDetailUiState(
@@ -133,10 +135,12 @@ class AnimalDetailViewModel(
             isLoading = local.isLoading,
             isBookmarked = bookmarked,
             isStale = local.isStale,
+            isRefreshFailed = local.isRefreshFailed,
             notFound = local.notFound,
             error = error?.toUiText(config.isDebug),
             canRetry = error?.canRetry() == true,
             shelterToday = info?.todayParts(today).orEmpty(),
+            shelterNotice = info?.let { shelterDataNotice(it.dataDate, today) },
             map = info?.mapTarget(),
             message = local.message,
             // 사망 종료에는 공유가 없다(5d) — 받는 쪽(미리보기·웹 기본값)에서는 볼 수 없다
@@ -239,7 +243,9 @@ class AnimalDetailViewModel(
             if (showSnapshotFirst && local.value.animal == null) {
                 snapshot()?.let { snap -> local.update { it.copy(animal = snap) } }
             }
-            local.update { it.copy(isLoading = true, error = null, notFound = false) }
+            local.update {
+                it.copy(isLoading = true, error = null, notFound = false, isRefreshFailed = false)
+            }
             val happenDate = key.happenDate?.let { LocalDate.Formats.ISO_BASIC.parseOrNull(it) }
             val result = animals.getAnimal(key.desertionNo, happenDate)
             if (local.value.hidden) return@launch
@@ -272,6 +278,7 @@ class AnimalDetailViewModel(
                             it.copy(
                                 animal = shown,
                                 isLoading = false,
+                                isRefreshFailed = true,
                                 message = messages.create(
                                     text = error.toUiText(config.isDebug),
                                     action = MessageAction.RETRY.takeIf { error.canRetry() }

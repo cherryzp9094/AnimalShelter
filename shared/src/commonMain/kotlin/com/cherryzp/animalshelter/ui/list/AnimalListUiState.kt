@@ -16,6 +16,7 @@ import com.cherryzp.animalshelter.ui.common.UiText
  * @property message 스낵바 한 번(보여 준 뒤 `onMessageShown()`)
  * @property queryKey 보이는 결과의 조건·정렬. 바뀌면 화면이 그리드를 맨 위로 올린다(새 결과가 옛 스크롤 위치에서
  *   시작해 자동 다음 페이지를 부르지 않게). 프로세스 종료 뒤에도 같도록 `toString()`으로 만든다
+ * @property isDefaultDateWindow 날짜를 고르지 않았다(API 기본 = 접수 최근 1개월) → 끝·빈 결과에서 기간을 알린다
  */
 @Immutable
 data class AnimalListUiState(
@@ -31,6 +32,7 @@ data class AnimalListUiState(
     val fullScreen: FullScreenState? = null,
     val message: UiMessage? = null,
     val queryKey: String = "",
+    val isDefaultDateWindow: Boolean = false,
 )
 
 /** 요약 칩 하나. 누르면 [target]. */

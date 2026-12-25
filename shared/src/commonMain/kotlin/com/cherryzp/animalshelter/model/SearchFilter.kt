@@ -1,6 +1,8 @@
 package com.cherryzp.animalshelter.model
 
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 import kotlinx.serialization.Serializable
 
 /**
@@ -37,7 +39,18 @@ data class SearchFilter(
      * API 파라미터가 아니다. `toQuery`가 무시하고 Repository가 거른다. 옛 저장 JSON(칸 없음)은 false로 읽힌다.
      */
     val includeEndedByDeath: Boolean = false,
+    /**
+     * 날짜를 "최근 n일"로 골랐으면 n. [dateFrom]·[dateTo]는 고른 날의 값이라, 검색할 때 [resolvedOn]이 그날 기준으로
+     * 다시 잰다(저장한 조건을 며칠 뒤 열어도 "최근 7일"이 맞게). 직접 고른 날짜와 옛 저장 JSON은 null이고 그대로 둔다.
+     */
+    val recentDays: Int? = null,
 )
+
+/** "최근 n일"이면 시작·종료를 [today] 기준으로 다시 잰다. 아니면 그대로. */
+fun SearchFilter.resolvedOn(today: LocalDate): SearchFilter {
+    val days = recentDays ?: return this
+    return copy(dateFrom = today.minus(days - 1, DateTimeUnit.DAY), dateTo = today)
+}
 
 /**
  * 사망 종료를 실제로 보이는지(5d) — 켰고 상태가 전체일 때만. 상태가 공고중·보호중이면 API가 보호중만 주므로 칸 값은

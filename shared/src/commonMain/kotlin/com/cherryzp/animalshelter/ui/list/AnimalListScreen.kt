@@ -46,8 +46,10 @@ import com.cherryzp.animalshelter.resources.action_retry
 import com.cherryzp.animalshelter.resources.action_view_bookmarks
 import com.cherryzp.animalshelter.resources.empty_change_filter
 import com.cherryzp.animalshelter.resources.empty_results
+import com.cherryzp.animalshelter.resources.empty_results_month
 import com.cherryzp.animalshelter.resources.error_network
 import com.cherryzp.animalshelter.resources.list_end
+import com.cherryzp.animalshelter.resources.list_end_month
 import com.cherryzp.animalshelter.resources.list_total_count
 import com.cherryzp.animalshelter.ui.common.AnimalCardUi
 import com.cherryzp.animalshelter.ui.common.AnimalGrid
@@ -200,7 +202,13 @@ fun AnimalListScreen(
                 state.isInitialLoading -> CenteredLoading()
 
                 fullScreen is FullScreenState.Empty -> FullScreenMessage(
-                    text = stringResource(Res.string.empty_results),
+                    text = stringResource(
+                        if (state.isDefaultDateWindow) {
+                            Res.string.empty_results_month
+                        } else {
+                            Res.string.empty_results
+                        }
+                    ),
                     primaryLabel = stringResource(Res.string.empty_change_filter),
                     onPrimary = onOpenFilter,
                     modifier = Modifier.padding(outer)
@@ -244,7 +252,7 @@ fun AnimalListScreen(
                                 }
                             )
                         },
-                        footer = { listFooter(state.footer, onRetry) },
+                        footer = { listFooter(state.footer, state.isDefaultDateWindow, onRetry) },
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -279,7 +287,11 @@ private fun LazyGridScope.listHeader(state: AnimalListUiState, onChipClick: (Sum
 }
 
 /** 그리드 끝 행(A11, F7): 받는 중 / 마지막 / 다음 페이지 실패(+ 다시 시도할 수 있으면 버튼). */
-private fun LazyGridScope.listFooter(footer: ListFooter, onRetry: () -> Unit) {
+private fun LazyGridScope.listFooter(
+    footer: ListFooter,
+    isDefaultDateWindow: Boolean,
+    onRetry: () -> Unit,
+) {
     if (footer == ListFooter.None) return
     item(key = "footer", span = { GridItemSpan(maxLineSpan) }, contentType = "footer") {
         Box(
@@ -293,7 +305,14 @@ private fun LazyGridScope.listFooter(footer: ListFooter, onRetry: () -> Unit) {
                 )
 
                 ListFooter.End -> Text(
-                    text = stringResource(Res.string.list_end),
+                    text = stringResource(
+                        if (isDefaultDateWindow) {
+                            Res.string.list_end_month
+                        } else {
+                            Res.string.list_end
+                        }
+                    ),
+                    textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

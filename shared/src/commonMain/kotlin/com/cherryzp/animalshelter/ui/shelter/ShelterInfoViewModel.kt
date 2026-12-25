@@ -5,7 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.cherryzp.animalshelter.data.repository.AnimalRepository
 import com.cherryzp.animalshelter.data.repository.ShelterRepository
 import com.cherryzp.animalshelter.di.AppConfig
-import com.cherryzp.animalshelter.model.todayInSeoul
+import com.cherryzp.animalshelter.model.SearchFilter
+import com.cherryzp.animalshelter.model.seoulTodayStream
 import com.cherryzp.animalshelter.navigation.ShelterInfoKey
 import com.cherryzp.animalshelter.platform.CopyFeedback
 import com.cherryzp.animalshelter.resources.Res
@@ -32,7 +33,7 @@ import kotlinx.coroutines.launch
  * 보호소 정보(03 2.6, 브리핑 B12). `getShelterInfoStream(regNo)`(전체 7일 캐시)의 세 모양을 화면 상태로:
  * 첫 로딩 `(null, false, null)` → 가운데 진행 / 찾음 → 섹션 전부 / `(null, true, null)` → 배너 + 줄인 화면 /
  * `(null, false, error)` → 오류 + 다시 시도(`refresh()`) + 줄인 화면.
- * "이 보호소의 공고 보기"는 지금 결과의 조건에서 보호소만 바꿔(지역은 비운다) 검색을 시작한다 — 탐색은 화면이.
+ * "이 보호소의 공고 보기"는 다른 조건을 모두 비우고 이 보호소만으로 검색을 시작한다 — 탐색은 화면이.
  */
 class ShelterInfoViewModel(
     private val key: ShelterInfoKey,
@@ -52,21 +53,21 @@ class ShelterInfoViewModel(
 
     val uiState: StateFlow<ShelterInfoUiState> = combine(
         shelters.getShelterInfoStream(key.regNo),
-        message
-    ) { cache, message ->
-        val today = clock.todayInSeoul()
+        message,
+        clock.seoulTodayStream()
+    ) { cache, message, today ->
         val info = cache.data
         val error = cache.error.takeIf { info == null }
         ShelterInfoUiState(
             title = info?.name ?: fallback.name,
-            info = info?.toUi(fallbackTel = fallback.tel),
+            info = info?.toUi(noticeTel = fallback.tel),
             fallback = fallback,
             isLoading = info == null && !cache.fresh && cache.error == null,
             isLimited = info == null && cache.fresh && cache.error == null,
             error = error?.toUiText(config.isDebug),
             canRetry = error?.canRetry() == true,
             today = info?.todayParts(today).orEmpty(),
-            isDataOld = isShelterDataOld(info?.dataDate, today),
+            dataNotice = info?.let { shelterDataNotice(it.dataDate, today) },
             message = message
         )
     }.stateIn(
@@ -85,20 +86,15 @@ class ShelterInfoViewModel(
     }
 
     /**
-     * 이 보호소의 공고(B12): 지금 결과의 조건 + 이 보호소(시도·시군구는 비운다). 검색은 Repository 앱 범위에서 끝까지
+     * 이 보호소의 공고(B12): 이 보호소만 — 남은 축종·날짜 조건 때문에 공고가 없는 것처럼 보이지 않게. 검색은 Repository 앱 범위에서 끝까지
      * 가므로(R1) 화면이 곧바로 목록으로 돌아가도 된다. 마지막 조건 저장·맨 위로 올리기는 목록이 한다.
      */
     fun onShowNotices() {
         // UNDISPATCHED: 화면이 곧바로 목록으로 돌아가며 이 ViewModel 범위가 취소되기 전에 검색이 시작되게
         // (필터의 적용과 같다, F9 — Main.immediate에 기대지 않는다)
-        val current = animals.getSearchResultsStream().value.filter
-        val filter = current.copy(
+        val filter = SearchFilter(
             shelterRegNo = key.regNo,
-            shelterName = uiState.value.title ?: fallback.name,
-            sidoCode = null,
-            sidoName = null,
-            sigunguCode = null,
-            sigunguName = null
+            shelterName = uiState.value.title ?: fallback.name
         )
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { animals.search(filter) }
     }

@@ -24,7 +24,9 @@ internal fun AbandonmentItemDto.toAnimal(): Animal? {
     val no = desertionNo.clean() ?: return null
     val ageRaw = age.clean()
     val weightRaw = weight.clean()
+    val underTwoMonths = ageRaw?.contains(UNDER_TWO_MONTHS) == true
     val parsedWeight = parseWeight(weightRaw)
+        ?.takeUnless { underTwoMonths && (it.maxKg ?: it.kg) > MAX_BABY_WEIGHT_KG }
     return Animal(
         desertionNo = no,
         noticeNo = noticeNo.clean(),
@@ -39,7 +41,7 @@ internal fun AbandonmentItemDto.toAnimal(): Animal? {
         color = colorCd.clean(),
         ageText = ageRaw,
         birthYear = ageRaw?.let { YEAR.find(it)?.groupValues?.get(1)?.toIntOrNull() },
-        isUnderTwoMonths = ageRaw?.contains(UNDER_TWO_MONTHS) == true,
+        isUnderTwoMonths = underTwoMonths,
         weightText = weightRaw,
         weightKg = parsedWeight?.kg,
         weightMaxKg = parsedWeight?.maxKg,
@@ -131,6 +133,7 @@ internal data class ParsedWeight(val kg: Double, val maxKg: Double?)
  */
 internal fun parseWeight(text: String?): ParsedWeight? {
     val match = text?.trim()?.let { WEIGHT_NUMBER.find(it) } ?: return null
+    if (ZERO_LED_INTEGER.matches(match.groupValues[1])) return null
     val first = weightNumber(match.groupValues[1]) ?: return null
     val secondText = match.groupValues[2]
     if (secondText.isEmpty()) return ParsedWeight(first, null)
@@ -141,6 +144,12 @@ internal fun parseWeight(text: String?): ParsedWeight? {
         else -> null
     }
 }
+
+/** `063`처럼 0으로 시작하는 정수 — `0.63`의 점이 빠진 것인지 알 수 없어 값으로 쓰지 않는다. */
+private val ZERO_LED_INTEGER = Regex("""0\d+""")
+
+/** 60일 미만 새끼에게 있을 수 없는 체중(kg) — 넘으면 단위를 잘못 적은 것으로 보고 쓰지 않는다. */
+private const val MAX_BABY_WEIGHT_KG = 15.0
 
 private fun weightNumber(text: String): Double? = text.replace(SEPARATOR_RUN, ".").trim('.')
     .toDoubleOrNull()?.takeIf { it > 0.0 && it <= MAX_WEIGHT_KG }

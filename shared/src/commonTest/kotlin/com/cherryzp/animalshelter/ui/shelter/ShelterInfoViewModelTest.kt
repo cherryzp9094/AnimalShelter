@@ -19,6 +19,8 @@ import com.cherryzp.animalshelter.resources.error_network
 import com.cherryzp.animalshelter.resources.label_closed_day
 import com.cherryzp.animalshelter.resources.label_vehicles
 import com.cherryzp.animalshelter.resources.room_medical
+import com.cherryzp.animalshelter.resources.shelter_no_date_notice
+import com.cherryzp.animalshelter.resources.shelter_stale_notice
 import com.cherryzp.animalshelter.resources.staff_vets
 import com.cherryzp.animalshelter.testing.FakeClock
 import com.cherryzp.animalshelter.testing.runMainTest
@@ -112,7 +114,8 @@ class ShelterInfoViewModelTest {
             info.facilities
         )
         assertTrue(env.state.today.isNotEmpty())
-        assertTrue(env.state.isDataOld) // 2023-01-01은 2026-11-04 기준 2년이 넘었다
+        // 2023-01-01은 2026-11-04 기준 2년이 넘었다
+        assertEquals(uiText(Res.string.shelter_stale_notice, "2023-01-01"), env.state.dataNotice)
     }
 
     @Test
@@ -144,7 +147,7 @@ class ShelterInfoViewModelTest {
     }
 
     @Test
-    fun `이 보호소의 공고 보기는 지금 조건에 보호소를 넣고 지역을 비워 검색`() = runVmTest {
+    fun `이 보호소의 공고 보기는 다른 조건을 비우고 이 보호소만 검색`() = runVmTest {
         val current = SearchFilter(
             kind = AnimalKind.CAT,
             state = NoticeState.NOTICE,
@@ -165,14 +168,7 @@ class ShelterInfoViewModelTest {
 
         assertEquals(
             listOf(
-                current.copy(
-                    shelterRegNo = regNo,
-                    shelterName = "받은 이름",
-                    sidoCode = null,
-                    sidoName = null,
-                    sigunguCode = null,
-                    sigunguName = null
-                )
+                SearchFilter(shelterRegNo = regNo, shelterName = "받은 이름")
             ),
             env.animals.searchCalls
         )
@@ -185,7 +181,7 @@ class ShelterInfoViewModelTest {
             jibunAddress = " 세종특별자치시\t전동면 ",
             closedDay = "일요일+공휴일",
             targetAnimals = "개+고양이+"
-        ).toUi(fallbackTel = null)
+        ).toUi(noticeTel = null)
         assertEquals("세종특별자치시 전동면 미곡리 1", ui.roadAddress)
         assertEquals("세종특별자치시 전동면", ui.jibunAddress)
         assertEquals("개, 고양이", ui.targetAnimals)
@@ -193,6 +189,29 @@ class ShelterInfoViewModelTest {
             listOf(UiText.Raw("일요일, 공휴일")),
             ui.hours.single { it.label == uiText(Res.string.label_closed_day) }.values
         )
+    }
+
+    @Test
+    fun `자료 안내는 오래됐거나 기준일이 없을 때만`() {
+        val today = LocalDate(2026, 11, 4)
+        assertNull(shelterDataNotice("2025-01-01", today))
+        assertEquals(
+            uiText(Res.string.shelter_stale_notice, "2024-11-03"),
+            shelterDataNotice("2024-11-03", today)
+        )
+        assertEquals(uiText(Res.string.shelter_no_date_notice), shelterDataNotice(null, today))
+    }
+
+    @Test
+    fun `전화는 공고 번호가 먼저, 보호소 정보와 다르면 둘 다`() {
+        val info = testShelterInfo().copy(tel = "064-111-2222")
+        val different = info.toUi(noticeTel = "064-333-4444")
+        assertEquals("064-333-4444", different.tel)
+        assertEquals("064-111-2222", different.otherTel)
+
+        assertNull(info.toUi(noticeTel = "0641112222").otherTel) // 표기만 다르다
+        assertEquals("064-111-2222", info.toUi(noticeTel = null).tel)
+        assertNull(info.toUi(noticeTel = null).otherTel)
     }
 
     @Test

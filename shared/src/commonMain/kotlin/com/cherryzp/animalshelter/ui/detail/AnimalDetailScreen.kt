@@ -73,6 +73,7 @@ import com.cherryzp.animalshelter.resources.action_share
 import com.cherryzp.animalshelter.resources.detail_hidden
 import com.cherryzp.animalshelter.resources.detail_not_found
 import com.cherryzp.animalshelter.resources.detail_notice_gone
+import com.cherryzp.animalshelter.resources.detail_notice_not_refreshed
 import com.cherryzp.animalshelter.resources.error_network
 import com.cherryzp.animalshelter.resources.notice_until
 import com.cherryzp.animalshelter.ui.common.BookmarkToggleButton
@@ -407,6 +408,7 @@ private fun DetailContent(
             DetailSectionsBody(
                 detail = detail,
                 shelterToday = state.shelterToday,
+                shelterNotice = state.shelterNotice,
                 hasMap = state.map != null,
                 onDial = onDial,
                 onCopyAddress = onCopyAddress,
@@ -416,7 +418,11 @@ private fun DetailContent(
             )
         }
         val banner: @Composable () -> Unit = {
-            if (state.isStale) NoticeBanner(stringResource(Res.string.detail_notice_gone))
+            if (state.isStale) {
+                NoticeBanner(stringResource(Res.string.detail_notice_gone))
+            } else if (state.isRefreshFailed) {
+                NoticeBanner(stringResource(Res.string.detail_notice_not_refreshed))
+            }
         }
         val nameLineModifier = Modifier.onGloballyPositioned {
             nameLine.lineBottom = it.positionInRoot().y + it.size.height

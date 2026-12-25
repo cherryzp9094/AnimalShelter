@@ -188,6 +188,7 @@ fun SummarySection(
 fun DetailSectionsBody(
     detail: AnimalDetailUi,
     shelterToday: List<UiText>,
+    shelterNotice: UiText?,
     hasMap: Boolean,
     onDial: (String) -> Unit,
     onCopyAddress: (String) -> Unit,
@@ -221,6 +222,7 @@ fun DetailSectionsBody(
                 ShelterCard(
                     shelter = shelter,
                     today = shelterToday,
+                    dataNotice = shelterNotice,
                     hasMap = hasMap,
                     onDial = onDial,
                     onCopyAddress = onCopyAddress,
@@ -265,6 +267,7 @@ fun SourceText(modifier: Modifier = Modifier) {
 private fun ShelterCard(
     shelter: DetailShelterUi,
     today: List<UiText>,
+    dataNotice: UiText?,
     hasMap: Boolean,
     onDial: (String) -> Unit,
     onCopyAddress: (String) -> Unit,
@@ -288,6 +291,13 @@ private fun ShelterCard(
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontFeatureSettings = TABULAR_NUMBERS
                     ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            dataNotice?.let {
+                Text(
+                    text = it.resolve(),
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

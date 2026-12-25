@@ -14,7 +14,8 @@ import com.cherryzp.animalshelter.di.AppConfig
 import com.cherryzp.animalshelter.model.ListLayout
 import com.cherryzp.animalshelter.model.SearchFilter
 import com.cherryzp.animalshelter.model.SortOrder
-import com.cherryzp.animalshelter.model.todayInSeoul
+import com.cherryzp.animalshelter.model.seoulTodayStream
+import com.cherryzp.animalshelter.model.showsEndedByDeath
 import com.cherryzp.animalshelter.resources.Res
 import com.cherryzp.animalshelter.resources.bookmark_added
 import com.cherryzp.animalshelter.resources.bookmark_removed
@@ -22,6 +23,7 @@ import com.cherryzp.animalshelter.resources.bookmark_save_failed
 import com.cherryzp.animalshelter.resources.list_load_more_failed
 import com.cherryzp.animalshelter.resources.list_noticing_count
 import com.cherryzp.animalshelter.resources.list_total_count
+import com.cherryzp.animalshelter.resources.list_total_count_about
 import com.cherryzp.animalshelter.ui.bookmarks.RecoveryNotice
 import com.cherryzp.animalshelter.ui.common.MessageAction
 import com.cherryzp.animalshelter.ui.common.MessageIds
@@ -46,6 +48,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+
+/** 총수를 "약"으로 적기 시작하는 수. */
+private const val ABOUT_COUNT_FROM = 1000
 
 /**
  * 목록 화면(03 2.1, 브리핑 3a A6~A16). 결과는 [AnimalRepository]의 앱 범위 스트림이고(D8), 이 ViewModel은
@@ -88,14 +94,14 @@ class AnimalListViewModel(
     }.distinctUntilChanged()
 
     val uiState: StateFlow<AnimalListUiState> =
-        combine(results, bookmarkedIds, layout, endpoint, local) {
-                r,
-                ids,
-                layout,
-                endpoint,
-                local,
-            ->
-            buildState(r, ids, layout, endpoint, local)
+        combine(
+            results,
+            bookmarkedIds,
+            combine(layout, endpoint, ::Pair),
+            local,
+            clock.seoulTodayStream()
+        ) { r, ids, (layout, endpoint), local, today ->
+            buildState(r, ids, layout, endpoint, local, today)
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
@@ -272,8 +278,8 @@ class AnimalListViewModel(
         layout: ListLayout,
         endpoint: ApiEndpoint,
         local: Local,
+        today: LocalDate,
     ): AnimalListUiState {
-        val today = clock.todayInSeoul()
         val error = r.error?.takeUnless { it is ApiError.TooManyResults }
         val hasItems = r.items.isNotEmpty()
         val waitingFirst = !hasItems &&
@@ -289,7 +295,12 @@ class AnimalListViewModel(
                 } else {
                     // 받은 쪽에서 뺀 사망 종료만큼 줄인다 — 보이는 카드 수보다 작아지지 않는다(5d)
                     val shown = (it - r.hidden.size).coerceAtLeast(r.items.size)
-                    pluralText(Res.plurals.list_total_count, shown, formatCount(shown))
+                    // 아직 받지 않은 쪽의 사망 종료는 셀 수 없다 — 큰 수는 어림으로 적는다
+                    if (r.hasMore && !r.filter.showsEndedByDeath && shown >= ABOUT_COUNT_FROM) {
+                        uiText(Res.string.list_total_count_about, formatCount(shown / 100 * 100))
+                    } else {
+                        pluralText(Res.plurals.list_total_count, shown, formatCount(shown))
+                    }
                 }
             },
             items = r.items.map { it.toCardUi(today, endpoint, it.desertionNo in bookmarked) },
@@ -326,6 +337,7 @@ class AnimalListViewModel(
                 else -> FullScreenState.Empty
             },
             message = local.message,
+            isDefaultDateWindow = r.filter.dateFrom == null && r.filter.dateTo == null,
             queryKey = "${r.sort.name}|${r.filter}"
         )
     }

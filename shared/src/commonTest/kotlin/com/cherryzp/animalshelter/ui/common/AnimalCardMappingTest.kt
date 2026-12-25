@@ -2,11 +2,13 @@ package com.cherryzp.animalshelter.ui.common
 
 import com.cherryzp.animalshelter.data.api.ApiEndpoint
 import com.cherryzp.animalshelter.fake.testAnimal
+import com.cherryzp.animalshelter.model.Bookmark
 import com.cherryzp.animalshelter.model.ListLayout
 import com.cherryzp.animalshelter.model.Sex
 import com.cherryzp.animalshelter.resources.Res
 import com.cherryzp.animalshelter.resources.age_under_two_months_short
 import com.cherryzp.animalshelter.resources.age_year
+import com.cherryzp.animalshelter.resources.bookmark_saved_info
 import com.cherryzp.animalshelter.resources.sex_female
 import com.cherryzp.animalshelter.resources.sex_male
 import com.cherryzp.animalshelter.resources.sex_unknown
@@ -16,6 +18,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 
 /** 카드 글자 구성(중간 검토 F1): 1행 품종 / 2행 성별 · 나이 · 체중 / 3행 보호소 / (1열) 4행 색상 · 특징 · 5행 발견 장소. */
@@ -24,6 +27,18 @@ class AnimalCardMappingTest {
 
     private fun card(animal: com.cherryzp.animalshelter.model.Animal) =
         animal.toCardUi(today, ApiEndpoint.Fixture, isBookmarked = false)
+
+    @Test
+    fun `북마크 카드는 오늘 받은 정보가 아니면 받은 날을 적는다`() {
+        val savedAt = Instant.parse("2026-11-01T01:00:00Z")
+        fun card(fetchedAt: String) = Bookmark(testAnimal(), savedAt, Instant.parse(fetchedAt))
+            .toCardUi(today, ApiEndpoint.Fixture)
+        assertNull(card("2026-11-03T15:00:00Z").savedInfo) // 서울 11-04 0시
+        assertEquals(
+            uiText(Res.string.bookmark_saved_info, "11-03"),
+            card("2026-11-03T14:59:00Z").savedInfo
+        )
+    }
 
     @Test
     fun `1행은 품종, 2행은 성별·나이·체중 순`() {

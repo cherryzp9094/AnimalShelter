@@ -9,6 +9,8 @@ import com.cherryzp.animalshelter.model.NoticeState
 import com.cherryzp.animalshelter.model.SearchFilter
 import com.cherryzp.animalshelter.model.SortOrder
 import com.cherryzp.animalshelter.model.hidesEndedByDeath
+import com.cherryzp.animalshelter.model.resolvedOn
+import com.cherryzp.animalshelter.model.todayInSeoul
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -70,7 +72,9 @@ internal class DefaultAnimalRepository(
 
     override fun getSearchResultsStream(): StateFlow<SearchResults> = results.asStateFlow()
 
-    override suspend fun search(filter: SearchFilter) = restart { runSearch(filter) }
+    override suspend fun search(filter: SearchFilter) = restart {
+        runSearch(filter.resolvedOn(clock.todayInSeoul()))
+    }
 
     override suspend fun setSort(order: SortOrder) {
         val job = withContext(NonCancellable) {
@@ -184,10 +188,11 @@ internal class DefaultAnimalRepository(
 
     private suspend fun runSwitchSort(order: SortOrder, useCache: Boolean) {
         val current = results.value.copy(loading = LoadState.IDLE, error = null, pendingSort = null)
+        val filter = current.filter.resolvedOn(clock.todayInSeoul())
         results.value = current.copy(loading = LoadState.REFRESH, pendingSort = order)
         val next = when (order) {
-            SortOrder.CLOSING_SOON -> collectClosingSoon(current.filter, useCache = useCache)
-            SortOrder.LATEST -> fetchLatest(current.filter, base = null)
+            SortOrder.CLOSING_SOON -> collectClosingSoon(filter, useCache = useCache)
+            SortOrder.LATEST -> fetchLatest(filter, base = null)
         }
         publish(
             when (next) {
@@ -203,24 +208,25 @@ internal class DefaultAnimalRepository(
         // 정렬 전환 중의 새로고침은 그 전환을 캐시 없이 다시 한다
         results.value.pendingSort?.let { return runSwitchSort(it, useCache = false) }
         val current = results.value.copy(loading = LoadState.IDLE, error = null)
+        val filter = current.filter.resolvedOn(clock.todayInSeoul())
         val loading = if (current.items.isEmpty()) LoadState.INITIAL else LoadState.REFRESH
         results.value = current.copy(loading = loading)
         if (current.sort == SortOrder.LATEST) {
             publish(
-                when (val latest = fetchLatest(current.filter, base = null)) {
+                when (val latest = fetchLatest(filter, base = null)) {
                     is ApiResult.Success -> latest.value
                     is ApiResult.Failure -> current.copy(error = latest.error)
                 }
             )
             return
         }
-        when (val all = collectClosingSoon(current.filter, useCache = false)) {
+        when (val all = collectClosingSoon(filter, useCache = false)) {
             is ApiResult.Success -> publish(all.value)
 
             is ApiResult.Failure -> {
                 val error = all.error
                 if (error is ApiError.TooManyResults) {
-                    publish(latestFallback(current.filter, error, onFailure = current))
+                    publish(latestFallback(filter, error, onFailure = current))
                 } else {
                     publish(current.copy(error = error))
                 }

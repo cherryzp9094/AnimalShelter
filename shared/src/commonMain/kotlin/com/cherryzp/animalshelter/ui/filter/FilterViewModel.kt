@@ -18,6 +18,8 @@ import com.cherryzp.animalshelter.model.ShelterCode
 import com.cherryzp.animalshelter.model.Sido
 import com.cherryzp.animalshelter.model.Sigungu
 import com.cherryzp.animalshelter.model.SortOrder
+import com.cherryzp.animalshelter.model.resolvedOn
+import com.cherryzp.animalshelter.model.seoulTodayStream
 import com.cherryzp.animalshelter.model.todayInSeoul
 import com.cherryzp.animalshelter.resources.Res
 import com.cherryzp.animalshelter.resources.filter_date_invalid
@@ -118,8 +120,13 @@ class FilterViewModel(
         combine(codeTables.getSidoStream(), sigungu, shelters, kinds, ::Codes)
 
     val uiState: StateFlow<FilterUiState> =
-        combine(filter, breedQuery, codes, closingSoon) { filter, query, codes, closingSoon ->
-            val today = clock.todayInSeoul()
+        combine(
+            filter,
+            breedQuery,
+            codes,
+            closingSoon,
+            clock.seoulTodayStream()
+        ) { filter, query, codes, closingSoon, today ->
             val dateError = dateErrorOf(filter.dateFrom, filter.dateTo)
             FilterUiState(
                 filter = filter,
@@ -129,7 +136,7 @@ class FilterViewModel(
                 kinds = codes.kinds,
                 breedQuery = query,
                 dateError = dateError,
-                quickDate = quickDateOf(filter.dateFrom, filter.dateTo, today),
+                quickDate = quickDateOf(filter, today),
                 today = today,
                 showClosingSoonHint = closingSoon,
                 canApply = dateError == null,
@@ -161,12 +168,20 @@ class FilterViewModel(
     /** 빠른 날짜 칩. null = 날짜 지우기. */
     fun onQuickDate(quick: QuickDate?) {
         val range = quick?.rangeOn(clock.todayInSeoul())
-        filter.update { it.copy(dateFrom = range?.first, dateTo = range?.second) }
+        filter.update {
+            it.copy(dateFrom = range?.first, dateTo = range?.second, recentDays = quick?.days)
+        }
     }
 
     /** 시작일. 종료일이 비어 있으면 오늘로 채운다. */
     fun onDateFromPicked(date: LocalDate) {
-        filter.update { it.copy(dateFrom = date, dateTo = it.dateTo ?: clock.todayInSeoul()) }
+        filter.update {
+            it.copy(
+                dateFrom = date,
+                dateTo = it.dateTo ?: clock.todayInSeoul(),
+                recentDays = null
+            )
+        }
     }
 
     /** 종료일. 시작일이 비어 있으면 종료일 − 29일로 채운다. */
@@ -174,7 +189,8 @@ class FilterViewModel(
         filter.update {
             it.copy(
                 dateFrom = it.dateFrom ?: date.minus(DatePeriod(days = DEFAULT_RANGE_DAYS - 1)),
-                dateTo = date
+                dateTo = date,
+                recentDays = null
             )
         }
     }
@@ -250,7 +266,7 @@ class FilterViewModel(
     }
 
     private fun start(initial: SearchFilter) {
-        filter.value = initial
+        filter.value = initial.resolvedOn(clock.todayInSeoul())
         breedQuery.value = initial.kindName.orEmpty()
     }
 }

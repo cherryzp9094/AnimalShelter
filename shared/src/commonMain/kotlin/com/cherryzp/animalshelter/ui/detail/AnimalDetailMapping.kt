@@ -14,6 +14,7 @@ import com.cherryzp.animalshelter.resources.Res
 import com.cherryzp.animalshelter.resources.age_approx
 import com.cherryzp.animalshelter.resources.age_under_one
 import com.cherryzp.animalshelter.resources.age_under_two_months
+import com.cherryzp.animalshelter.resources.age_up_to_one
 import com.cherryzp.animalshelter.resources.age_year
 import com.cherryzp.animalshelter.resources.choice_no
 import com.cherryzp.animalshelter.resources.choice_unknown
@@ -22,6 +23,7 @@ import com.cherryzp.animalshelter.resources.date_range
 import com.cherryzp.animalshelter.resources.detail_kind_cat
 import com.cherryzp.animalshelter.resources.detail_kind_dog
 import com.cherryzp.animalshelter.resources.detail_status_ended_hint
+import com.cherryzp.animalshelter.resources.detail_status_no_period_hint
 import com.cherryzp.animalshelter.resources.detail_status_noticing_hint
 import com.cherryzp.animalshelter.resources.detail_status_protecting_hint
 import com.cherryzp.animalshelter.resources.kind_other
@@ -122,12 +124,17 @@ fun updatedAtText(raw: String?): String? {
     return match?.let { "${it.groupValues[1]} ${it.groupValues[2]}" } ?: value
 }
 
-/** 나이 값: "2024년생" · "약 2살"(올해 − 출생 연도, 0이면 "1살 미만"), 60일 미만이면 "생후 2개월 미만". */
+/** 나이 값: "2024년생" · "약 2살"(올해 − 출생 연도, 0이면 "1살 미만", 1이면 "만 1살 이하"), 60일 미만이면 "접수 당시 생후 2개월 미만". */
 fun Animal.ageValues(today: LocalDate): List<UiText> {
     val year = birthYear ?: return listOfNotNull(ageText.clean()?.let { UiText.Raw(it) })
     val approx = when {
         isUnderTwoMonths -> uiText(Res.string.age_under_two_months)
+
         today.year - year <= 0 -> uiText(Res.string.age_under_one)
+
+        // 작년에 태어났으면 0살일 수도 있다 — 해가 바뀌자마자 "약 1살"이 되지 않게
+        today.year - year == 1 -> uiText(Res.string.age_up_to_one)
+
         else -> pluralText(Res.plurals.age_approx, today.year - year)
     }
     return listOf(uiText(Res.string.age_year, year), approx)
@@ -158,10 +165,20 @@ fun AnimalKind.toUiText(): UiText = when (this) {
 }
 
 /** 상태 보조 문구(03 2.3 섹션 2). 미상이면 없음. */
-fun AnimalStatus.hint(): UiText? = when (this) {
+fun AnimalStatus.hint(noticeEnd: LocalDate?): UiText? = when (this) {
     is AnimalStatus.Noticing -> uiText(Res.string.detail_status_noticing_hint)
-    AnimalStatus.Protecting -> uiText(Res.string.detail_status_protecting_hint)
+
+    // 공고 종료일이 없으면 "공고 기간이 끝났다"고 하지 않는다
+    AnimalStatus.Protecting -> uiText(
+        if (noticeEnd == null) {
+            Res.string.detail_status_no_period_hint
+        } else {
+            Res.string.detail_status_protecting_hint
+        }
+    )
+
     is AnimalStatus.Ended -> uiText(Res.string.detail_status_ended_hint)
+
     is AnimalStatus.Unknown -> null
 }
 
@@ -196,7 +213,7 @@ fun Animal.toDetailUi(today: LocalDate, endpoint: ApiEndpoint): AnimalDetailUi {
             addRaw(Res.string.label_color, color)
         },
         status = status.toStatusUi(),
-        statusHint = status.hint(),
+        statusHint = status.hint(noticeEnd),
         notice = buildList {
             addRow(
                 Res.string.label_notice_period,

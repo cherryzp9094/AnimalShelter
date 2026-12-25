@@ -9,9 +9,11 @@ import com.cherryzp.animalshelter.ui.common.UiText
  * 상세 화면 상태(브리핑 3b 3절·B6).
  * @property detail 보일 것(스냅샷 또는 조회 결과). 없으면 로딩·오류·없음 중 하나
  * @property isLoading 조회 중(스냅샷이 보일 수 있다 — 그때는 상단 선)
+ * @property isRefreshFailed 새로 받지 못해 전에 받은 정보를 보인다(`detail_notice_not_refreshed` 배너)
  * @property isStale 다시 조회했더니 0건 → 저장된 정보(`detail_notice_gone` 배너)
  * @property notFound 어디에도 없다 → `detail_not_found` + 목록으로
  * @property error 보일 것이 없을 때만(가운데 오류). 보이는 것이 있으면 스낵바(`message`)
+ * @property shelterNotice 그 운영시간 자료가 오래됐거나 기준일이 없다는 안내
  * @property shelterToday 보호소 정보 캐시가 있으면 오늘 운영시간 부분(B7)
  * @property map 보호소 좌표가 있을 때만
  * @property isHidden 사망 종료이고 북마크가 아니며 필터가 꺼져 있어 보이지 않는다(5d) — `detail_hidden` + 목록으로.
@@ -25,10 +27,12 @@ data class AnimalDetailUiState(
     val isLoading: Boolean = false,
     val isBookmarked: Boolean = false,
     val isStale: Boolean = false,
+    val isRefreshFailed: Boolean = false,
     val notFound: Boolean = false,
     val error: UiText? = null,
     val canRetry: Boolean = false,
     val shelterToday: List<UiText> = emptyList(),
+    val shelterNotice: UiText? = null,
     val map: MapTarget? = null,
     val message: UiMessage? = null,
     val shareUrl: String? = null,

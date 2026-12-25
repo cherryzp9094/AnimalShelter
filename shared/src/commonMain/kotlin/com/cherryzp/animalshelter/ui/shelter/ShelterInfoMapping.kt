@@ -14,6 +14,8 @@ import com.cherryzp.animalshelter.resources.room_breeding
 import com.cherryzp.animalshelter.resources.room_feed
 import com.cherryzp.animalshelter.resources.room_medical
 import com.cherryzp.animalshelter.resources.room_quarantine
+import com.cherryzp.animalshelter.resources.shelter_no_date_notice
+import com.cherryzp.animalshelter.resources.shelter_stale_notice
 import com.cherryzp.animalshelter.resources.staff_keepers
 import com.cherryzp.animalshelter.resources.staff_vets
 import com.cherryzp.animalshelter.ui.common.UiText
@@ -59,19 +61,38 @@ fun isShelterDataOld(dataDate: String?, today: LocalDate): Boolean {
     return date.plus(STALE_YEARS, DateTimeUnit.YEAR) < today
 }
 
+/** 운영시간 자료를 그대로 믿기 어려울 때의 안내: 기준일이 오래됐거나 아예 없다. 괜찮으면 null. */
+fun shelterDataNotice(dataDate: String?, today: LocalDate): UiText? {
+    val date = dataDate.clean() ?: return uiText(Res.string.shelter_no_date_notice)
+    return if (isShelterDataOld(date, today)) {
+        uiText(Res.string.shelter_stale_notice, date.take(10))
+    } else {
+        null
+    }
+}
+
+private fun String.digits(): String = filter(Char::isDigit)
+
 private fun row(label: StringResource, value: UiText, numeric: Boolean = false) =
     DetailRow(uiText(label), listOf(value), numeric = numeric)
 
 private fun row(label: StringResource, value: String?) =
     value.clean()?.let { row(label, UiText.Raw(it)) }
 
-/** [ShelterInfo] → [ShelterInfoUi]. 전화는 보호소 정보 값, 가려져 없으면 목록이 준 값(`fallbackTel`). */
-fun ShelterInfo.toUi(fallbackTel: String?): ShelterInfoUi = ShelterInfoUi(
+/**
+ * [ShelterInfo] → [ShelterInfoUi]. 전화는 공고에 적힌 값(`noticeTel`)이 먼저다 — 공고가 더 최근 자료다.
+ * 보호소 정보의 번호가 다르면 [ShelterInfoUi.otherTel]로 함께 보인다.
+ */
+fun ShelterInfo.toUi(noticeTel: String?): ShelterInfoUi = ShelterInfoUi(
     header = listOfNotNull(
         row(Res.string.label_shelter_type, division),
         row(Res.string.label_org_name, orgName)
     ),
-    tel = tel.clean() ?: fallbackTel.clean(),
+    tel = noticeTel.clean() ?: tel.clean(),
+    otherTel = tel.clean()?.takeIf {
+        val notice = noticeTel.clean()
+        notice != null && notice.digits() != it.digits()
+    },
     roadAddress = roadAddress.collapseSpaces(),
     jibunAddress = jibunAddress.collapseSpaces(),
     map = mapTarget(),

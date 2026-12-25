@@ -15,7 +15,7 @@ import com.cherryzp.animalshelter.ui.detail.MapTarget
  * @property isLimited 전체 목록에 없는 보호소 → `shelter_limited_info` 배너 + 줄인 화면
  * @property error 받지 못했다(줄인 화면 + 다시 시도)
  * @property today 오늘 운영시간 부분(B7)
- * @property isDataOld 데이터 기준일이 2년 넘게 지났다 → `shelter_stale_notice`
+ * @property dataNotice 운영시간 자료가 오래됐거나 기준일이 없다는 안내. 괜찮으면 null
  */
 @Immutable
 data class ShelterInfoUiState(
@@ -27,19 +27,21 @@ data class ShelterInfoUiState(
     val error: UiText? = null,
     val canRetry: Boolean = false,
     val today: List<UiText> = emptyList(),
-    val isDataOld: Boolean = false,
+    val dataNotice: UiText? = null,
     val message: UiMessage? = null,
 )
 
 /**
  * 보호소 정보 한 곳(03 2.6, 05 4.4). 행은 값이 있는 것만.
- * @property tel 보호소 정보의 전화(가려진 값이면 목록의 전화)
+ * @property tel 공고에 적힌 전화, 없으면 보호소 정보의 전화
+ * @property otherTel 보호소 정보의 전화가 [tel]과 다를 때만
  * @property facilities 시설 줄마다 부분(" · "로 잇는다) — 수의사·관리사 / 방 / 차량
  */
 @Immutable
 data class ShelterInfoUi(
     val header: List<DetailRow>,
     val tel: String?,
+    val otherTel: String?,
     val roadAddress: String?,
     val jibunAddress: String?,
     val map: MapTarget?,

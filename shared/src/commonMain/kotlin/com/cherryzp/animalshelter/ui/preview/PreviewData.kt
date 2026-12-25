@@ -23,6 +23,7 @@ import com.cherryzp.animalshelter.ui.detail.MapTarget
 import com.cherryzp.animalshelter.ui.detail.toDetailUi
 import com.cherryzp.animalshelter.ui.shelter.ShelterFallbackUi
 import com.cherryzp.animalshelter.ui.shelter.ShelterInfoUiState
+import com.cherryzp.animalshelter.ui.shelter.shelterDataNotice
 import com.cherryzp.animalshelter.ui.shelter.toUi
 import com.cherryzp.animalshelter.ui.shelter.todayParts
 import kotlinx.datetime.LocalDate
@@ -158,9 +159,9 @@ object PreviewData {
 
     fun shelterState(): ShelterInfoUiState = ShelterInfoUiState(
         title = shelterInfo.name,
-        info = shelterInfo.toUi(fallbackTel = shelterFallback.tel),
+        info = shelterInfo.toUi(noticeTel = shelterFallback.tel),
         fallback = shelterFallback,
         today = shelterInfo.todayParts(today),
-        isDataOld = true
+        dataNotice = shelterDataNotice(shelterInfo.dataDate, today)
     )
 }

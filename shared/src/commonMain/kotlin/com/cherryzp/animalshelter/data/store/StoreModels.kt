@@ -33,7 +33,12 @@ internal data class CodeTableCache(
 
 /** 북마크 한 건: 저장 시점의 스냅샷과 처음 저장한 시각. */
 @Serializable
-internal data class StoredBookmark(val animal: Animal, val savedAtMillis: Long)
+internal data class StoredBookmark(
+    val animal: Animal,
+    val savedAtMillis: Long,
+    /** 스냅샷을 받은 시각. 옛 파일에는 없다 → 저장한 시각으로 본다. */
+    val fetchedAtMillis: Long? = null,
+)
 
 /** `bookmarks.json`. `order`는 표시 순서(추가 역순, 맨 앞이 최근). */
 @Serializable
