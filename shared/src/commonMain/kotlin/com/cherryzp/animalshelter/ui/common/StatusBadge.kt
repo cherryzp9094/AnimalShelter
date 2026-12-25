@@ -38,6 +38,7 @@ fun StatusKind.badgeColors(): BadgeColors {
  * 문장은 설명이 아니라 글 의미로 준다(5a-live M5): CMP 1.12.2 웹은 설명을 역할 없는 `div`의 `aria-label`로 내는데
  * 브라우저가 그것을 이름으로 쓰지 않아 배지가 접근성 트리에서 빠졌다. 글 의미는 `innerText`로 나간다.
  * Android 낭독은 그대로다. 카드 안의 배지는 카드가 의미를 한 문장으로 덮는다.
+ * @param onPage 사진이 아니라 화면 바탕 위에 둔다(상세의 이름 옆)
  */
 @Composable
 fun StatusBadge(
@@ -45,8 +46,17 @@ fun StatusBadge(
     modifier: Modifier = Modifier,
     textStyle: TextStyle = MaterialTheme.typography.labelSmall,
     border: BorderStroke? = null,
+    onPage: Boolean = false,
 ) {
-    val colors = status.kind.badgeColors()
+    // 공고중 배지는 화면 바탕과 같은 밝은 색이라 사진 밖에서는 묻힌다 → 베이지
+    val colors = if (onPage && status.kind == StatusKind.NOTICING) {
+        BadgeColors(
+            MaterialTheme.colorScheme.surfaceContainer,
+            MaterialTheme.colorScheme.onSurface
+        )
+    } else {
+        status.kind.badgeColors()
+    }
     val a11y = status.a11y.resolve()
     Surface(
         modifier = modifier.clearAndSetSemantics { text = AnnotatedString(a11y) },

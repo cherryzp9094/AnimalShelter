@@ -161,7 +161,9 @@ private fun AppNavDisplay(
                     onBack = { backStack.removeLastOrNull() },
                     onOpenPhoto = { backStack.add(it) },
                     onOpenShelter = { backStack.add(it) },
-                    onGoToList = { backStack.popToList() }
+                    onGoToList = { backStack.popToList() },
+                    // 목록·북마크에서 열면 접수일이나 북마크 표시가 있다. 둘 다 없으면 주소로 들어온 것이다
+                    fromLink = key.happenDate == null && !key.fromBookmarks
                 )
             }
             entry<SettingsKey> {

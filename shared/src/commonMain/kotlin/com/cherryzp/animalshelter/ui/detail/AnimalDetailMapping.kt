@@ -4,11 +4,11 @@ import com.cherryzp.animalshelter.data.api.ApiEndpoint
 import com.cherryzp.animalshelter.data.repository.ImageUrlPolicy
 import com.cherryzp.animalshelter.model.Animal
 import com.cherryzp.animalshelter.model.AnimalKind
-import com.cherryzp.animalshelter.model.AnimalStatus
 import com.cherryzp.animalshelter.model.Neutered
 import com.cherryzp.animalshelter.model.PromotionType
 import com.cherryzp.animalshelter.model.Sex
 import com.cherryzp.animalshelter.model.ShelterInfo
+import com.cherryzp.animalshelter.model.isEndedByDeath
 import com.cherryzp.animalshelter.model.statusOn
 import com.cherryzp.animalshelter.resources.Res
 import com.cherryzp.animalshelter.resources.age_approx
@@ -19,18 +19,15 @@ import com.cherryzp.animalshelter.resources.age_year
 import com.cherryzp.animalshelter.resources.choice_no
 import com.cherryzp.animalshelter.resources.choice_unknown
 import com.cherryzp.animalshelter.resources.choice_yes
+import com.cherryzp.animalshelter.resources.date_full
+import com.cherryzp.animalshelter.resources.date_month_day
 import com.cherryzp.animalshelter.resources.date_range
 import com.cherryzp.animalshelter.resources.detail_kind_cat
 import com.cherryzp.animalshelter.resources.detail_kind_dog
-import com.cherryzp.animalshelter.resources.detail_status_ended_hint
-import com.cherryzp.animalshelter.resources.detail_status_no_period_hint
-import com.cherryzp.animalshelter.resources.detail_status_noticing_hint
-import com.cherryzp.animalshelter.resources.detail_status_protecting_hint
 import com.cherryzp.animalshelter.resources.kind_other
 import com.cherryzp.animalshelter.resources.label_age
 import com.cherryzp.animalshelter.resources.label_color
 import com.cherryzp.animalshelter.resources.label_data_updated
-import com.cherryzp.animalshelter.resources.label_end_reason
 import com.cherryzp.animalshelter.resources.label_happen_date
 import com.cherryzp.animalshelter.resources.label_happen_place
 import com.cherryzp.animalshelter.resources.label_health
@@ -38,6 +35,7 @@ import com.cherryzp.animalshelter.resources.label_health_check
 import com.cherryzp.animalshelter.resources.label_neuter
 import com.cherryzp.animalshelter.resources.label_notice_no
 import com.cherryzp.animalshelter.resources.label_notice_period
+import com.cherryzp.animalshelter.resources.label_org_name
 import com.cherryzp.animalshelter.resources.label_rfid
 import com.cherryzp.animalshelter.resources.label_sex
 import com.cherryzp.animalshelter.resources.label_sociability
@@ -66,6 +64,9 @@ import kotlinx.datetime.number
 /** 비었거나 공백뿐이면 null. */
 private fun String?.clean(): String? = this?.trim()?.takeIf { it.isNotEmpty() }
 
+/** 검사 이름들을 쉼표로 잇는다. */
+private fun List<String>.commaText(): String = mapNotNull { it.clean() }.joinToString(", ")
+
 /** 값이 하나라도 있으면 행. */
 private fun MutableList<DetailRow>.addRow(
     label: org.jetbrains.compose.resources.StringResource,
@@ -88,22 +89,25 @@ private fun MutableList<DetailRow>.addRaw(
 fun LocalDate.isoText(): String =
     "$year-${month.number.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}"
 
-/** 공고 기간 "2026-11-03 ~ 11-13" — 끝이 같은 해면 월-일만. 한쪽만 있으면 그것만. */
+/** 화면 날짜 "2026년 11월 3일". */
+fun LocalDate.fullText(): UiText = uiText(Res.string.date_full, year, month.number, day)
+
+/** 공고 기간 "2026년 11월 3일 ~ 11월 13일" — 끝이 같은 해면 연도를 줄인다. 한쪽만 있으면 그것만. */
 fun noticePeriodText(start: LocalDate?, end: LocalDate?): UiText? = when {
     start != null && end != null -> uiText(
         Res.string.date_range,
-        start.isoText(),
-        noticeEndText(start, end)
+        start.fullText(),
+        if (start.year == end.year) {
+            uiText(Res.string.date_month_day, end.month.number, end.day)
+        } else {
+            end.fullText()
+        }
     )
 
-    start != null -> UiText.Raw(start.isoText())
-
-    end != null -> UiText.Raw(end.isoText())
-
-    else -> null
+    else -> (start ?: end)?.fullText()
 }
 
-/** 공고 기간의 끝 글자 — 시작과 같은 해면 월-일("11-13"), 아니면(시작이 없어도) 전체("2026-11-13"). 공유 본문도 쓴다(S3). */
+/** 공유 본문의 공고 종료일(S3) — 시작과 같은 해면 월-일("11-13"), 아니면(시작이 없어도) 전체("2026-11-13"). */
 fun noticeEndText(start: LocalDate?, end: LocalDate): String =
     if (start != null && end.year == start.year) end.isoText().drop(5) else end.isoText()
 
@@ -157,29 +161,11 @@ fun Neutered.detailValue(): UiText = when (this) {
     Neutered.UNKNOWN -> uiText(Res.string.choice_unknown)
 }
 
-/** 축종 보조 제목(단수 — 필터 선택지 `kind_*`의 en 복수형 "Dogs"를 쓰지 않는다, F8). */
+/** 축종(단수 — 필터 선택지 `kind_*`의 en 복수형 "Dogs"를 쓰지 않는다, F8). */
 fun AnimalKind.toUiText(): UiText = when (this) {
     AnimalKind.DOG -> uiText(Res.string.detail_kind_dog)
     AnimalKind.CAT -> uiText(Res.string.detail_kind_cat)
     AnimalKind.OTHER -> uiText(Res.string.kind_other)
-}
-
-/** 상태 보조 문구(03 2.3 섹션 2). 미상이면 없음. */
-fun AnimalStatus.hint(noticeEnd: LocalDate?): UiText? = when (this) {
-    is AnimalStatus.Noticing -> uiText(Res.string.detail_status_noticing_hint)
-
-    // 공고 종료일이 없으면 "공고 기간이 끝났다"고 하지 않는다
-    AnimalStatus.Protecting -> uiText(
-        if (noticeEnd == null) {
-            Res.string.detail_status_no_period_hint
-        } else {
-            Res.string.detail_status_protecting_hint
-        }
-    )
-
-    is AnimalStatus.Ended -> uiText(Res.string.detail_status_ended_hint)
-
-    is AnimalStatus.Unknown -> null
 }
 
 private fun PromotionType.toUiText(): UiText = when (this) {
@@ -195,6 +181,8 @@ private fun PromotionType.toUiText(): UiText = when (this) {
  */
 fun Animal.toDetailUi(today: LocalDate, endpoint: ApiEndpoint): AnimalDetailUi {
     val status = statusOn(today)
+    val traits = specialMark.meaningfulText()
+    val traitsLead = traits?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim()
     return AnimalDetailUi(
         desertionNo = desertionNo,
         photoUrls = photos.map { ImageUrlPolicy.displayUrl(it, endpoint) },
@@ -202,8 +190,9 @@ fun Animal.toDetailUi(today: LocalDate, endpoint: ApiEndpoint): AnimalDetailUi {
         titleParts = titleParts(),
         shelterLine = shelterLine(),
         noticeEnd = noticeEnd?.let { noticeEndText(noticeStart, it) },
-        name = kindName.clean(),
-        kindLabel = kind?.toUiText(),
+        name = kindName.clean()?.let { UiText.Raw(it) } ?: kind?.toUiText(),
+        traitsLead = traitsLead,
+        hasMoreTraits = traits != traitsLead,
         summary = buildList {
             addRow(Res.string.label_sex, sex?.detailValue())
             addRow(Res.string.label_neuter, neutered?.detailValue())
@@ -213,7 +202,8 @@ fun Animal.toDetailUi(today: LocalDate, endpoint: ApiEndpoint): AnimalDetailUi {
             addRaw(Res.string.label_color, color)
         },
         status = status.toStatusUi(),
-        statusHint = status.hint(noticeEnd),
+        statusMessage = status.toMessage(today, noticeEnd, endReason.clean()),
+        endedByDeath = isEndedByDeath(),
         notice = buildList {
             addRow(
                 Res.string.label_notice_period,
@@ -221,23 +211,17 @@ fun Animal.toDetailUi(today: LocalDate, endpoint: ApiEndpoint): AnimalDetailUi {
                 numeric = true
             )
             addRaw(Res.string.label_notice_no, noticeNo, numeric = true)
-            if (status is AnimalStatus.Ended) {
-                addRaw(Res.string.label_end_reason, endReason.clean() ?: status.reason)
-            }
+            addRaw(Res.string.label_org_name, shelter.orgName)
             addRaw(Res.string.label_data_updated, updatedAtText(updatedAt), numeric = true)
         },
-        traits = specialMark.meaningfulText(),
+        traits = traits,
         found = buildList {
-            addRaw(Res.string.label_happen_date, happenDate?.isoText(), numeric = true)
+            addRow(Res.string.label_happen_date, happenDate?.fullText(), numeric = true)
             addRaw(Res.string.label_happen_place, happenPlace.collapseSpaces())
         },
         health = buildList {
-            vaccinationChecks.mapNotNull { it.clean() }.takeIf { it.isNotEmpty() }?.let {
-                add(DetailRow(uiText(Res.string.label_vaccination), chips = it))
-            }
-            healthChecks.mapNotNull { it.clean() }.takeIf { it.isNotEmpty() }?.let {
-                add(DetailRow(uiText(Res.string.label_health_check), chips = it))
-            }
+            addRaw(Res.string.label_vaccination, vaccinationChecks.commaText())
+            addRaw(Res.string.label_health_check, healthChecks.commaText())
             addRaw(Res.string.label_sociability, sociability)
             addRaw(Res.string.label_health, health)
             addRaw(Res.string.label_rfid, rfid, numeric = true)
@@ -246,8 +230,7 @@ fun Animal.toDetailUi(today: LocalDate, endpoint: ApiEndpoint): AnimalDetailUi {
             regNo = shelter.regNo.clean(),
             name = shelter.name.clean(),
             tel = shelter.tel.clean(),
-            address = shelter.address.collapseSpaces(),
-            orgName = shelter.orgName.clean()
+            address = shelter.address.collapseSpaces()
         ).takeIf { it.name != null || it.tel != null || it.address != null || it.regNo != null },
         promotions = promotions.map { promo ->
             val start = promo.start.promoDateText()

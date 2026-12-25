@@ -34,7 +34,7 @@ private val OutsideGap = 2.dp
 private val InsideGap = -FocusRingWidth
 
 /** 완전히 둥근 모서리(버튼·아이콘 버튼). */
-private val FullCorner = 100.dp
+val FullCorner = 100.dp
 
 /**
  * 키보드 초점 링(4a M1을 모든 누르는 곳으로 넓힘): 키보드 입력 모드에서 초점이 오면 3dp `secondary` 테두리를 그린다.

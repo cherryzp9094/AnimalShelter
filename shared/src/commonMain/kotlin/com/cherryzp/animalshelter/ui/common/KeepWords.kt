@@ -1,5 +1,17 @@
 package com.cherryzp.animalshelter.ui.common
 
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
+
 private const val WORD_JOINER = '\u2060'
 
 /**
@@ -21,3 +33,24 @@ private fun joins(a: Char, b: Char): Boolean =
     (a.isHangul() && (b.isLetterOrDigit())) || (b.isHangul() && a.isLetterOrDigit())
 
 private fun Char.isHangul(): Boolean = this in '\uAC00'..'\uD7A3'
+
+/** 낱말이 끊기지 않는 글. 화면 읽기에는 원문을 준다. */
+@Composable
+fun WordText(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = LocalTextStyle.current,
+    color: Color = Color.Unspecified,
+    maxLines: Int = Int.MAX_VALUE,
+    onTextLayout: (TextLayoutResult) -> Unit = {},
+) {
+    Text(
+        text = text.keepWords(),
+        style = style,
+        color = color,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+        onTextLayout = onTextLayout,
+        modifier = modifier.semantics { this.text = AnnotatedString(text) }
+    )
+}

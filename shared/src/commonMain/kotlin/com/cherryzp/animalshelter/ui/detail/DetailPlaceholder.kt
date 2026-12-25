@@ -18,12 +18,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.cherryzp.animalshelter.resources.Res
 import com.cherryzp.animalshelter.resources.detail_placeholder
-import com.cherryzp.animalshelter.resources.ic_pets
+import com.cherryzp.animalshelter.resources.ic_photo_none
 import com.cherryzp.animalshelter.ui.theme.AnimalShelterTheme
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-/** 두 칸에서 상세가 비었을 때 상세 자리(브리핑 B14): `ic_pets` + "목록에서 동물을 골라 주세요." */
+/** 두 칸에서 상세가 비었을 때 상세 자리: 고양이 그림 + "목록에서 동물을 골라 주세요." */
 @Composable
 fun DetailPlaceholder(modifier: Modifier = Modifier) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainer) {
@@ -33,10 +33,10 @@ fun DetailPlaceholder(modifier: Modifier = Modifier) {
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Icon(
-                    painter = painterResource(Res.drawable.ic_pets),
+                    painter = painterResource(Res.drawable.ic_photo_none),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(48.dp)
+                    modifier = Modifier.size(60.dp)
                 )
                 Text(
                     text = stringResource(Res.string.detail_placeholder),

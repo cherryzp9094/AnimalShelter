@@ -27,6 +27,8 @@ import com.cherryzp.animalshelter.resources.bookmark_added
 import com.cherryzp.animalshelter.resources.bookmark_removed
 import com.cherryzp.animalshelter.resources.bookmark_save_failed
 import com.cherryzp.animalshelter.resources.closed_unknown
+import com.cherryzp.animalshelter.resources.date_full
+import com.cherryzp.animalshelter.resources.date_month_day
 import com.cherryzp.animalshelter.resources.date_range
 import com.cherryzp.animalshelter.resources.error_network
 import com.cherryzp.animalshelter.resources.external_open_failed
@@ -40,6 +42,7 @@ import com.cherryzp.animalshelter.testing.runMainTest
 import com.cherryzp.animalshelter.ui.common.MessageAction
 import com.cherryzp.animalshelter.ui.common.StatusKind
 import com.cherryzp.animalshelter.ui.common.UiMessage
+import com.cherryzp.animalshelter.ui.common.UiText
 import com.cherryzp.animalshelter.ui.common.uiText
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -140,14 +143,14 @@ class AnimalDetailViewModelTest {
             }
         )
 
-        assertEquals<String?>("옛 이름", env.state.detail?.name)
+        assertEquals<UiText?>(UiText.Raw("옛 이름"), env.state.detail?.name)
         assertTrue(env.state.isLoading)
         assertTrue(env.state.isBookmarked)
 
         gate.complete(Unit)
         advanceUntilIdle()
 
-        assertEquals<String?>("새 이름", env.state.detail?.name)
+        assertEquals<UiText?>(UiText.Raw("새 이름"), env.state.detail?.name)
         assertFalse(env.state.isLoading)
         assertEquals(listOf(fresh), bookmarks.updateCalls)
     }
@@ -335,12 +338,18 @@ class AnimalDetailViewModelTest {
     }
 
     @Test
-    fun `공고 기간은 같은 해면 끝을 월-일로`() {
+    fun `공고 기간은 같은 해면 끝의 연도를 줄인다`() {
         val ui = animal.copy(noticeStart = LocalDate(2026, 11, 3))
             .toDetailUi(LocalDate(2026, 11, 4), ApiEndpoint.Fixture)
         val period = ui.notice.first()
         assertEquals(
-            listOf(uiText(Res.string.date_range, "2026-11-03", "11-13")),
+            listOf(
+                uiText(
+                    Res.string.date_range,
+                    uiText(Res.string.date_full, 2026, 11, 3),
+                    uiText(Res.string.date_month_day, 11, 13)
+                )
+            ),
             period.values
         )
     }

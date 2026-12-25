@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -47,9 +48,15 @@ import com.cherryzp.animalshelter.ui.common.returnFocus
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
+/** 사진 틀 모서리(`shapes.large`)와 같은 초점 링 모서리. */
+private val PhotoCorner = 36.dp
+
+/** 사진이 없으면 틀을 낮춘다 — 빈 칸이 이름과 상태를 아래로 밀지 않게. */
+private const val NO_PHOTO_HEIGHT_FRACTION = 0.6f
+
 /**
- * 상세 사진(브리핑 B4, 06 4.2): 정사각 틀 · `Fit`(잘리지 않게) · `surfaceContainerHigh` 배경, 한 변은 받은 폭과
- * [maxSide] 중 작은 것. 2장 이상이면 아래 줄에 이전·다음 단추와 점 표시(5a U1). 탭하면 [onOpen](그 쪽 번호).
+ * 상세 사진(브리핑 B4, 06 4.2): 정사각 틀(낮은 창은 [maxPhotoHeight]까지만) · `Fit`(잘리지 않게) · `surfaceContainerHigh` 배경, 한 변은 받은 폭과
+ * [maxSide] 중 작은 것, 모서리 36dp. 2장 이상이면 아래 줄에 이전·다음 단추와 점 표시(5a U1). 탭하면 [onOpen](그 쪽 번호).
  * 사진 위에 글자를 얹지 않는다.
  * [pagerState]는 부르는 쪽(`DetailContent`)이 `rememberPanePagerState`로 한 번 만들어 넘긴다 — 1단 ↔ 2단·두 칸 ↔ 한 칸
  * 장면·재생성 뒤에도 같은 쪽이다(5a K1). 사진이 없으면 쓰지 않는다.
@@ -62,10 +69,14 @@ fun PhotoPager(
     pagerState: PagerState,
     onOpen: (index: Int) -> Unit,
     modifier: Modifier = Modifier,
+    maxPhotoHeight: Dp = maxSide,
+    showDrawing: Boolean = true,
 ) {
+    val shape = MaterialTheme.shapes.large
     val background = MaterialTheme.colorScheme.surfaceContainerHigh
     BoxWithConstraints(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-        val side = min(maxWidth, maxSide)
+        val width = min(maxWidth, maxSide)
+        val height = min(width, maxPhotoHeight)
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (urls.isEmpty()) {
                 AnimalImage(
@@ -73,7 +84,9 @@ fun PhotoPager(
                     frame = PhotoFrame.DETAIL,
                     contentScale = ContentScale.Fit,
                     background = background,
-                    modifier = Modifier.size(side).clearAndSetSemantics {}
+                    showDrawing = showDrawing,
+                    modifier = Modifier.size(width, height * NO_PHOTO_HEIGHT_FRACTION).clip(shape)
+                        .clearAndSetSemantics {}
                 )
                 return@Column
             }
@@ -82,7 +95,7 @@ fun PhotoPager(
             HorizontalPager(
                 state = pagerState,
                 key = { urls[it] },
-                modifier = Modifier.size(side).background(background)
+                modifier = Modifier.size(width, height).clip(shape).background(background)
             ) { page ->
                 val description = stringResource(Res.string.photo_a11y, page + 1, urls.size, title)
                 AnimalImage(
@@ -92,7 +105,7 @@ fun PhotoPager(
                     background = background,
                     modifier = Modifier
                         .fillMaxSize()
-                        .innerFocusRing(0.dp)
+                        .innerFocusRing(PhotoCorner)
                         .returnFocus(returnFocus, page.toString())
                         .clickable(onClickLabel = openLabel) {
                             returnFocus.onOpened(page.toString())

@@ -46,8 +46,10 @@ data class AnimalDetailUiState(
  * @property titleParts 카드 제목 부분(P10) — 사진 뷰어 제목·접근성·공유 제목
  * @property shelterLine 카드의 보호소 줄(공유 본문, S3)
  * @property noticeEnd 공고 종료일 글자(공고 기간의 끝과 같은 꼴 — 공유 본문 `notice_until`, S3)
- * @property name 요약 제목(품종명)
- * @property kindLabel 보조 제목(축종)
+ * @property name 제목(품종명, 없으면 축종)
+ * @property traitsLead 특징의 첫 줄 — 이름 바로 아래에 보인다
+ * @property hasMoreTraits 특징이 첫 줄로 끝나지 않는다 → 아래에 특징 섹션(전문)을 따로 둔다
+ * @property endedByDeath 사망으로 끝났다 — 사진이 없어도 그림을 넣지 않는다
  */
 @Immutable
 data class AnimalDetailUi(
@@ -57,11 +59,13 @@ data class AnimalDetailUi(
     val titleParts: List<UiText>,
     val shelterLine: String? = null,
     val noticeEnd: String? = null,
-    val name: String?,
-    val kindLabel: UiText?,
+    val name: UiText?,
+    val traitsLead: String?,
+    val hasMoreTraits: Boolean,
     val summary: List<DetailRow>,
     val status: StatusUi,
-    val statusHint: UiText?,
+    val statusMessage: StatusMessage,
+    val endedByDeath: Boolean,
     val notice: List<DetailRow>,
     val traits: String?,
     val found: List<DetailRow>,
@@ -71,25 +75,23 @@ data class AnimalDetailUi(
 )
 
 /**
- * 라벨 위에 값(06 4.2 — 표 금지). `values`는 " · "로 잇고, `chips`는 칩으로 나열한다(백신·건강 검사).
+ * 라벨 위에 값(06 4.2 — 표 금지). `values`는 " · "로 잇는다.
  * @property numeric 숫자가 많은 값이면 고정폭 숫자(P7)
  */
 @Immutable
 data class DetailRow(
     val label: UiText,
     val values: List<UiText> = emptyList(),
-    val chips: List<String> = emptyList(),
     val numeric: Boolean = false,
 )
 
-/** 상세의 보호소 카드(목록이 준 요약). 전화는 목록 값(보호소 정보의 가려진 번호가 아니다). */
+/** 상세의 담당 보호소(목록이 준 요약). 전화는 목록 값(보호소 정보의 가려진 번호가 아니다). */
 @Immutable
 data class DetailShelterUi(
     val regNo: String?,
     val name: String?,
     val tel: String?,
     val address: String?,
-    val orgName: String?,
 )
 
 /** 보호소 안내 카드 하나. `imageUrl`은 화면용 URL. */

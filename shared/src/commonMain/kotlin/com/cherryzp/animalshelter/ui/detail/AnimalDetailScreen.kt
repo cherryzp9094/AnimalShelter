@@ -7,12 +7,14 @@ import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -21,6 +23,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -29,17 +33,18 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
@@ -51,44 +56,59 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.window.core.layout.WindowSizeClass
 import com.cherryzp.animalshelter.navigation.PhotoViewerKey
 import com.cherryzp.animalshelter.navigation.ShelterInfoKey
 import com.cherryzp.animalshelter.platform.ExternalActions
 import com.cherryzp.animalshelter.resources.Res
 import com.cherryzp.animalshelter.resources.a11y_loading
 import com.cherryzp.animalshelter.resources.action_back
+import com.cherryzp.animalshelter.resources.action_call
 import com.cherryzp.animalshelter.resources.action_call_shelter
 import com.cherryzp.animalshelter.resources.action_go_to_list
+import com.cherryzp.animalshelter.resources.action_other_animals
 import com.cherryzp.animalshelter.resources.action_retry
 import com.cherryzp.animalshelter.resources.action_share
+import com.cherryzp.animalshelter.resources.action_shelter_info
+import com.cherryzp.animalshelter.resources.app_name
 import com.cherryzp.animalshelter.resources.detail_hidden
 import com.cherryzp.animalshelter.resources.detail_not_found
 import com.cherryzp.animalshelter.resources.detail_notice_gone
 import com.cherryzp.animalshelter.resources.detail_notice_not_refreshed
 import com.cherryzp.animalshelter.resources.error_network
+import com.cherryzp.animalshelter.resources.link_entry_about
+import com.cherryzp.animalshelter.resources.logo_white
 import com.cherryzp.animalshelter.resources.notice_until
+import com.cherryzp.animalshelter.resources.shelter_no_tel
 import com.cherryzp.animalshelter.ui.common.BookmarkToggleButton
 import com.cherryzp.animalshelter.ui.common.BottomBar
 import com.cherryzp.animalshelter.ui.common.BottomBarButtonHeight
 import com.cherryzp.animalshelter.ui.common.CenteredLoading
+import com.cherryzp.animalshelter.ui.common.FullCorner
 import com.cherryzp.animalshelter.ui.common.FullScreenMessage
 import com.cherryzp.animalshelter.ui.common.LocalReducedMotion
 import com.cherryzp.animalshelter.ui.common.MessageAction
 import com.cherryzp.animalshelter.ui.common.MessageSnackbarEffect
 import com.cherryzp.animalshelter.ui.common.PART_SEPARATOR
 import com.cherryzp.animalshelter.ui.common.TestTags
+import com.cherryzp.animalshelter.ui.common.WordText
 import com.cherryzp.animalshelter.ui.common.innerFocusRing
+import com.cherryzp.animalshelter.ui.common.isHeightCompact
 import com.cherryzp.animalshelter.ui.common.outerFocusRing
 import com.cherryzp.animalshelter.ui.common.progressName
 import com.cherryzp.animalshelter.ui.common.rememberPanePagerState
@@ -96,6 +116,8 @@ import com.cherryzp.animalshelter.ui.common.resolve
 import com.cherryzp.animalshelter.ui.common.uiText
 import com.cherryzp.animalshelter.ui.preview.PreviewData
 import com.cherryzp.animalshelter.ui.theme.AnimalShelterTheme
+import com.cherryzp.animalshelter.ui.theme.TABULAR_NUMBERS
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /** 이 폭부터 2단(브리핑 B4 — 칸이 받은 폭). */
@@ -111,9 +133,15 @@ private const val TITLE_OVERLAP_THRESHOLD = 0.01f
 /** 본문 최대 폭(06 4.2). */
 private val ContentMaxWidth = 840.dp
 
-/** 사진 틀 최대 한 변. 창 높이가 compact(폰 가로)면 칸 높이의 55%. */
+/** 사진 틀 최대 폭과, 창이 낮아도 지킬 높이. */
 private val PhotoMaxSide = 480.dp
-private const val COMPACT_HEIGHT_PHOTO_FRACTION = 0.55f
+private val PhotoMinHeight = 216.dp
+private val PhotoMinHeightBeside = 140.dp
+
+/** 사진 말고 첫 화면에 남길 높이: 이름 묶음(사진 줄 단추·이름·특징 두 줄·상태 상자), 가로 폰은 사진 줄 단추만. */
+private val HeaderReserve = 284.dp
+private val PagerReserve = 84.dp
+private val EntryLineReserve = 40.dp
 
 /** 2단 왼쪽 열: 40%, 280~420dp. */
 private const val LEFT_COLUMN_FRACTION = 0.4f
@@ -123,6 +151,7 @@ private val LeftColumnMax = 420.dp
 /**
  * 상세 화면(ViewModel을 받아 상태를 모은다, P2). 전화·지도·복사는 여기서 부르고 결과만 ViewModel에 알린다(B3).
  * @param showBack 목록 칸이 같이 보이면 false(B5 — 두 칸에서 뒤로 화살표 금지)
+ * @param fromLink 공유 링크·주소로 바로 들어왔다 — 뒤로 화살표 대신 로고와 이름, 어떤 곳인지 한 줄
  */
 @Composable
 fun AnimalDetailScreen(
@@ -133,6 +162,7 @@ fun AnimalDetailScreen(
     onOpenShelter: (ShelterInfoKey) -> Unit,
     onGoToList: () -> Unit,
     modifier: Modifier = Modifier,
+    fromLink: Boolean = false,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val detail = state.detail
@@ -172,6 +202,7 @@ fun AnimalDetailScreen(
                 viewModel.onShareResult(ExternalActions.share(title, text, url))
             }
         },
+        fromLink = fromLink,
         modifier = modifier
     )
 }
@@ -195,6 +226,7 @@ fun AnimalDetailScreen(
     onMessageAction: (action: MessageAction, id: Long) -> Unit,
     modifier: Modifier = Modifier,
     onShare: () -> Unit = {},
+    fromLink: Boolean = false,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -251,7 +283,9 @@ fun AnimalDetailScreen(
                     }
                 },
                 navigationIcon = {
-                    if (showBack) {
+                    if (showBack && fromLink) {
+                        HomeButton(showName = !(showTitle && detail != null), onClick = onGoToList)
+                    } else if (showBack) {
                         IconButton(onClick = onBack, modifier = Modifier.innerFocusRing()) {
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
@@ -274,9 +308,11 @@ fun AnimalDetailScreen(
         },
         bottomBar = {
             val canShare = detail != null && state.shareUrl != null
-            if (tel != null || canShare) {
+            if (detail != null) {
                 DetailBottomBar(
-                    onDial = tel?.let { { onDial(it) } },
+                    tel = tel,
+                    onDial = onDial,
+                    onOpenShelter = onOpenShelter.takeIf { detail.shelter?.regNo != null },
                     onShare = onShare.takeIf { canShare }
                 )
             }
@@ -294,18 +330,19 @@ fun AnimalDetailScreen(
                     onOpenShelter = onOpenShelter,
                     onDial = onDial,
                     onOpenMap = onOpenMap,
-                    onCopyAddress = onCopyAddress
+                    onCopyAddress = onCopyAddress,
+                    fromLink = showBack && fromLink
                 )
 
                 state.isHidden -> FullScreenMessage(
                     text = stringResource(Res.string.detail_hidden),
-                    primaryLabel = stringResource(Res.string.action_go_to_list),
+                    primaryLabel = stringResource(Res.string.action_other_animals),
                     onPrimary = onGoToList
                 )
 
                 state.notFound -> FullScreenMessage(
                     text = stringResource(Res.string.detail_not_found),
-                    primaryLabel = stringResource(Res.string.action_go_to_list),
+                    primaryLabel = stringResource(Res.string.action_other_animals),
                     onPrimary = onGoToList
                 )
 
@@ -344,58 +381,173 @@ private class NameLineTracker {
 }
 
 /**
- * 하단 고정 바(03 2.3, 4a S2): [보호소에 전화하기](filled, 남는 폭) + [공유](outlined, 공유 아이콘 18dp, 제 폭).
- * 전화번호가 없으면 공유가 바 전체 폭, 공유 주소가 없으면 공유가 없다. 둘 다 높이 48dp, 사이 8dp(공용 [BottomBar]).
+ * 하단 고정 바(03 2.3): [보호소에 전화하기 + 번호](이 화면의 하나뿐인 노란 버튼, 60dp) + [공유](둥근 48dp).
+ * 번호를 버튼에 적는다 — 전화가 걸리지 않는 컴퓨터에서도 번호를 바로 볼 수 있게. 번호가 없으면 없다고 쓰고
+ * [보호소 정보]로 잇는다. 공유 주소가 없으면(사망 종료 등) 공유가 없다.
  */
 @Composable
-private fun DetailBottomBar(onDial: (() -> Unit)?, onShare: (() -> Unit)?) {
+private fun DetailBottomBar(
+    tel: String?,
+    onDial: (String) -> Unit,
+    onOpenShelter: (() -> Unit)?,
+    onShare: (() -> Unit)?,
+) {
     BottomBar { narrow ->
-        // 좁으면 공유는 아이콘만 — 전화 글자가 한 줄에 들어가게(200% 확대, A11Y-05)
-        val iconOnlyShare = narrow && onDial != null
-        val padding = if (narrow) {
-            PaddingValues(horizontal = 8.dp)
+        if (tel != null) {
+            CallButton(
+                tel = tel,
+                narrow = narrow,
+                onClick = { onDial(tel) },
+                modifier = Modifier.weight(1f, fill = false)
+            )
         } else {
-            ButtonDefaults.ContentPadding
-        }
-        if (onDial != null) {
-            Button(
-                onClick = onDial,
-                contentPadding = padding,
-                modifier = Modifier.outerFocusRing().weight(
-                    1f
-                ).heightIn(min = BottomBarButtonHeight)
-            ) {
-                Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text(
-                    text = stringResource(Res.string.action_call_shelter),
-                    modifier = Modifier.padding(start = 8.dp)
-                )
-            }
+            NoTelNotice(narrow, onOpenShelter, Modifier.weight(1f))
         }
         if (onShare != null) {
-            val width = if (onDial == null) Modifier.weight(1f) else Modifier
-            OutlinedButton(
+            FilledIconButton(
                 onClick = onShare,
-                contentPadding = padding,
-                modifier = width.outerFocusRing()
-                    .heightIn(min = BottomBarButtonHeight)
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ),
+                modifier = Modifier.outerFocusRing().size(BottomBarButtonHeight)
                     .testTag(TestTags.DETAIL_SHARE)
             ) {
-                val label = stringResource(Res.string.action_share)
                 Icon(
                     Icons.Filled.Share,
-                    contentDescription = label.takeIf { iconOnlyShare },
-                    modifier = Modifier.size(18.dp)
+                    contentDescription = stringResource(Res.string.action_share),
+                    modifier = Modifier.size(20.dp)
                 )
-                if (!iconOnlyShare) Text(text = label, modifier = Modifier.padding(start = 8.dp))
             }
         }
     }
 }
 
+/** 전화 버튼. 낮은 창은 한 줄, 좁은 바는 짧은 글자 — 큰 글자에서도 본문을 절반 넘게 가리지 않는다. */
+@Composable
+private fun CallButton(
+    tel: String,
+    narrow: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val typography = MaterialTheme.typography
+    val oneLine = isHeightCompact() && !narrow
+    val fullLabel = stringResource(Res.string.action_call_shelter)
+    val number = (if (narrow) typography.bodySmall else typography.bodyMedium)
+        .copy(fontFeatureSettings = TABULAR_NUMBERS)
+    // 좁으면 번호가 알약의 둥근 끝에 닿는다 → 모서리만 줄인다
+    val corner = if (narrow) CallButtonNarrowCorner else FullCorner
+    Button(
+        onClick = onClick,
+        shape = RoundedCornerShape(corner),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+        ),
+        contentPadding = PaddingValues(horizontal = if (narrow) 4.dp else 20.dp, vertical = 4.dp),
+        modifier = modifier.widthIn(max = CallButtonMaxWidth).fillMaxWidth().outerFocusRing(corner)
+            .heightIn(min = if (oneLine) BottomBarButtonHeight else CallButtonHeight)
+    ) {
+        if (!narrow) {
+            Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(10.dp))
+        }
+        if (oneLine) {
+            Text(text = fullLabel, style = typography.labelLarge)
+            Spacer(Modifier.width(10.dp))
+            Text(text = tel, style = number)
+        } else {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = if (narrow) stringResource(Res.string.action_call) else fullLabel,
+                    style = typography.labelLarge
+                )
+                // 번호는 중간에서 끊지 않는다
+                Text(text = tel, style = number, maxLines = 1, softWrap = false)
+            }
+        }
+    }
+}
+
+private val CallButtonHeight = 60.dp
+private val CallButtonNarrowCorner = 20.dp
+private val CallButtonMaxWidth = 480.dp
+
+@Composable
+private fun NoTelNotice(narrow: Boolean, onOpenShelter: (() -> Unit)?, modifier: Modifier) {
+    val notice: @Composable (Modifier) -> Unit = {
+        WordText(
+            text = stringResource(Res.string.shelter_no_tel),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = it
+        )
+    }
+    val button: @Composable () -> Unit = {
+        if (onOpenShelter != null) {
+            SoftButton(stringResource(Res.string.action_shelter_info), onOpenShelter)
+        }
+    }
+    if (narrow) {
+        Column(modifier) {
+            notice(Modifier)
+            button()
+        }
+    } else {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = modifier
+        ) {
+            notice(Modifier.weight(1f))
+            button()
+        }
+    }
+}
+
+/** 공유 링크로 바로 들어왔을 때 뒤로 화살표 대신 두는 로고와 이름 — 누르면 목록. 제목이 나오면 이름은 비킨다. */
+@Composable
+private fun HomeButton(showName: Boolean, onClick: () -> Unit) {
+    val name = stringResource(Res.string.app_name)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .innerFocusRing()
+            .clip(CircleShape)
+            .clickable(
+                onClickLabel = stringResource(Res.string.action_go_to_list),
+                role = Role.Button,
+                onClick = onClick
+            )
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 12.dp)
+            .clearAndSetSemantics {
+                contentDescription = name
+                role = Role.Button
+                onClick {
+                    onClick()
+                    true
+                }
+            }
+    ) {
+        Icon(
+            painter = painterResource(Res.drawable.logo_white),
+            contentDescription = null,
+            modifier = Modifier.size(28.dp)
+        )
+        if (showName) {
+            Text(
+                text = name,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(start = 8.dp)
+            )
+        }
+    }
+}
+
 /**
- * 본문(B4): 칸이 받은 폭 < 600dp → 1단(사진 → 섹션), ≥ 600dp → 2단(왼쪽 40%·280~420dp에 사진 + 요약,
- * 오른쪽에 섹션 2~8). 전체가 한 `verticalScroll`, 본문 최대 840dp 가운데.
+ * 본문(B4): 칸이 받은 폭 < 600dp → 1단, ≥ 600dp → 2단(왼쪽 40%·280~420dp에 사진 + 이름·상태,
+ * 오른쪽에 나머지). 순서: 사진 → 이름·상태 → 담당 보호소 → 요약 → 특징·접수·건강·공고·안내·출처. 전체가 한 `verticalScroll`, 본문 최대 840dp 가운데.
  */
 @Composable
 private fun DetailContent(
@@ -407,42 +559,76 @@ private fun DetailContent(
     onDial: (String) -> Unit,
     onOpenMap: (MapTarget) -> Unit,
     onCopyAddress: (String) -> Unit,
+    fromLink: Boolean,
 ) {
-    val heightCompact = !currentWindowAdaptiveInfoV2().windowSizeClass
-        .isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
     val photoTitle = detail.titleParts.map { it.resolve() }.joinToString(PART_SEPARATOR)
     // 사진 쪽 상태는 단 갈래(1단·2단) 위에서 한 번 — 갈래마다 만들면 칸 폭이 600dp를 넘나들 때 첫 사진으로 돌아간다(5a K1)
     val pagerState = rememberPanePagerState { detail.photoUrls.size }
+    var traitsCut by remember(detail.desertionNo) { mutableStateOf(false) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val photoMax: Dp =
-            if (heightCompact) maxHeight * COMPACT_HEIGHT_PHOTO_FRACTION else PhotoMaxSide
         val paneWidth = maxWidth
         val twoColumn = paneWidth >= TwoColumnMinWidth
+        // 폰 가로: 사진 옆에 이름과 상태를 둔다 — 아래에 두면 첫 화면에서 안 보인다
+        val headerBeside = twoColumn && isHeightCompact()
+        // 낮은 창에서도 이름과 상태가 첫 화면에 남게 사진 높이를 줄인다
+        val photoMaxHeight: Dp =
+            if (headerBeside) {
+                (maxHeight - PagerReserve - if (fromLink) EntryLineReserve else 0.dp)
+                    .coerceAtLeast(PhotoMinHeightBeside)
+            } else {
+                (maxHeight - HeaderReserve).coerceAtLeast(PhotoMinHeight)
+            }
         // 컴포지션 중에 바깥 상태를 쓰지 않는다 — 적용된 뒤에 바 제목 규칙에 알린다(R9).
         SideEffect { nameLine.twoColumn = twoColumn }
         val edge = if (twoColumn) 24.dp else 16.dp
-        val body: @Composable (Modifier) -> Unit = { mod ->
-            DetailSectionsBody(
+        val photo: @Composable () -> Unit = {
+            PhotoPager(
+                urls = detail.photoUrls,
+                title = photoTitle,
+                maxSide = PhotoMaxSide,
+                pagerState = pagerState,
+                onOpen = onOpenPhoto,
+                maxPhotoHeight = photoMaxHeight,
+                showDrawing = !detail.endedByDeath
+            )
+        }
+        val nameLineModifier = Modifier.onGloballyPositioned {
+            nameLine.lineBottom = it.positionInRoot().y + it.size.height
+        }
+        val header: @Composable () -> Unit = {
+            DetailHeader(
                 detail = detail,
-                shelterToday = state.shelterToday,
-                shelterNotice = state.shelterNotice,
+                onTraitsCut = { traitsCut = it },
+                nameLineModifier = nameLineModifier
+            )
+        }
+        val sections: @Composable () -> Unit = {
+            ShelterSection(
+                detail = detail,
+                today = state.shelterToday,
+                dataNotice = state.shelterNotice,
                 hasMap = state.map != null,
                 onDial = onDial,
                 onCopyAddress = onCopyAddress,
                 onOpenMap = { state.map?.let(onOpenMap) },
-                onOpenShelter = onOpenShelter,
-                modifier = mod
+                onOpenShelter = onOpenShelter
             )
+            SummaryGrid(detail)
+            DetailSectionsBody(detail, showTraits = traitsCut || detail.hasMoreTraits)
         }
         val banner: @Composable () -> Unit = {
+            if (fromLink) {
+                WordText(
+                    text = stringResource(Res.string.link_entry_about),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             if (state.isStale) {
                 NoticeBanner(stringResource(Res.string.detail_notice_gone))
             } else if (state.isRefreshFailed) {
                 NoticeBanner(stringResource(Res.string.detail_notice_not_refreshed))
             }
-        }
-        val nameLineModifier = Modifier.onGloballyPositioned {
-            nameLine.lineBottom = it.positionInRoot().y + it.size.height
         }
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -466,39 +652,46 @@ private fun DetailContent(
                             verticalArrangement = Arrangement.spacedBy(16.dp),
                             modifier = Modifier.width(leftWidth)
                         ) {
-                            PhotoPager(
-                                detail.photoUrls,
-                                photoTitle,
-                                photoMax,
-                                pagerState,
-                                onOpenPhoto
-                            )
-                            SummarySection(detail, nameLineModifier = nameLineModifier)
+                            photo()
+                            if (!headerBeside) header()
                         }
-                        body(Modifier.weight(1f))
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(SectionGap),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            if (headerBeside) header()
+                            sections()
+                        }
                     }
                 }
             } else {
-                PhotoPager(detail.photoUrls, photoTitle, photoMax, pagerState, onOpenPhoto)
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(24.dp),
-                    modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth()
-                        .padding(horizontal = edge, vertical = 16.dp)
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                        .padding(start = edge, end = edge, top = 4.dp, bottom = 24.dp)
                 ) {
                     banner()
-                    SummarySection(detail, nameLineModifier = nameLineModifier)
-                    body(Modifier)
+                    photo()
+                    header()
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(SectionGap),
+                        modifier = Modifier.padding(top = 12.dp)
+                    ) { sections() }
                 }
             }
         }
     }
 }
 
+/** 섹션 사이. */
+private val SectionGap = 28.dp
+
 @Composable
 private fun PreviewDetail(
     state: AnimalDetailUiState,
     modifier: Modifier = Modifier,
     showBack: Boolean = true,
+    fromLink: Boolean = false,
 ) {
     AnimalShelterTheme {
         AnimalDetailScreen(
@@ -515,6 +708,7 @@ private fun PreviewDetail(
             onCopyAddress = {},
             onMessageShown = {},
             onMessageAction = { _, _ -> },
+            fromLink = fromLink,
             modifier = modifier
         )
     }
@@ -548,6 +742,16 @@ private fun DetailTwoColumnSparsePreview() {
     PreviewDetail(
         PreviewData.detailState(PreviewData.sparseAnimal),
         modifier = Modifier.width(760.dp)
+    )
+}
+
+@Preview
+@Composable
+private fun DetailNoTelFromLinkPreview() {
+    val animal = PreviewData.richAnimal
+    PreviewDetail(
+        PreviewData.detailState(animal.copy(shelter = animal.shelter.copy(tel = null))),
+        fromLink = true
     )
 }
 
