@@ -37,6 +37,13 @@ export const CACHE_TTL_SECONDS = {
   abandonmentPublic_v2: 60,
 };
 
+/**
+ * 업스트림이 늦거나 실패할 때 대신 낼 수 있는 저장분의 나이(초). 공고는 30분, 거의 바뀌지 않는 코드표·보호소는 7일.
+ */
+export function staleTtlSeconds(operation) {
+  return operation === "abandonmentPublic_v2" ? 1800 : 7 * 86400;
+}
+
 /** 클라이언트가 보내도 버리는 파라미터(중계가 붙인다). */
 const DROPPED = new Set(["serviceKey", "_type"]);
 

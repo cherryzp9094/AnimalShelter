@@ -12,6 +12,7 @@ Cloudflare Worker 하나가 웹 앱(정적 자산)과 함께 다음을 맡는다
 | 파일 | 내용 |
 |---|---|
 | `worker.js` | fetch 핸들러: 라우팅·업스트림 호출·캐시·CORS(I/O) |
+| `stale.js` | `/api` 저장분: 새것·업스트림·지난 것 고르기. I/O는 `worker.js`가 넘긴다 |
 | `image.js` | `/img` 흐름(5c): 변환 토큰·Images 바인딩/`cf.image`/off·원본 되돌아가기·변형 캐시·진단 헤더. I/O(`fetch`·`cache`·상태·시계·제한 시간)는 `worker.js`가 넘긴다 |
 | `lib.js` | 순수 함수: 경로·파라미터 검사, 업스트림 주소, 사진 경로·변환 토큰·캐시 키·엔진·오류 이유, 재조회 창, KST 날짜, 상태 판정, OG 문구, HTML 이스케이프·주입, Origin 판정 |
 | `test/lib.test.js` | `node --test`(네트워크 없음, 입력은 인라인 또는 `../docs/api/samples`) |
@@ -65,9 +66,9 @@ npx wrangler dev --var IMAGE_ENGINE:fetch   # 사진 변환 엔진을 바꿔 띄
 
 ## 캐시
 
-- `caches.default`. 확인용 헤더 `X-Relay-Cache: HIT | MISS | BYPASS`. `workers.dev`에서도 된다(2026-11-05 배포 뒤 `sido_v2` 두 번이 MISS → HIT). 캐시는 **데이터센터마다 따로**다 — 같은 요청도 다른 데이터센터(이 맥은 HKG·NRT·KIX — 응답의 `cf-ray` 끝)에서는 MISS.
+- `caches.default`. 확인용 헤더 `X-Relay-Cache: HIT | MISS | STALE | QUOTA | BYPASS`. `workers.dev`에서도 된다(2026-11-05 배포 뒤 `sido_v2` 두 번이 MISS → HIT). 캐시는 **데이터센터마다 따로**다 — 같은 요청도 다른 데이터센터(이 맥은 HKG·NRT·KIX — 응답의 `cf-ray` 끝)에서는 MISS.
 - 코드표 4종(`sido_v2`·`sigungu_v2`·`shelter_v2`·`kind_v2`)·`shelterInfo_v2`: 1일. 키는 중계 자신의 주소(허용 파라미터만 이름순, 키 없음). 저장 조건: 업스트림 200 + 본문 앞 1KB의 `"resultCode":"00"` + `totalCount` > 0(오류·0건을 하루 동안 돌려주지 않게).
-- 목록(`abandonmentPublic_v2`): 캐시하지 않는다(`BYPASS`, 본문을 그대로 흘려보낸다).
+- 목록(`abandonmentPublic_v2`): 1분. 지난 저장분은 30분(코드표·보호소는 7일) 더 두고, 업스트림이 4초 안에 답하지 않거나 실패하면 그것을 낸다(`X-Relay-Cache: STALE`, `stale.js`). 늦게 온 응답은 저장해 다음 요청에 쓴다.
 - `/a` 조회 결과: 1시간. 사진: 1일(Cloudflare 캐시).
 - 사진 변형(5c): `caches.default`에 30일(`public, max-age=2592000`), 키 `<origin>/__img/v1/<토큰>/<경로>`(대괄호 `%5B`·`%5D`). 저장하는 것은 WebP 결과와 `larger`(원본 바이트)뿐 — 일시적인 되돌아가기(quota·error·timeout·off·no-binding·not-resized)는 저장하지 않는다. 브라우저에는 변형·`larger` 1일(`max-age=86400`), 되돌아가기 1시간(`max-age=3600`). `v1`은 인코딩 판 — 품질·형식·gravity를 바꾸거나 잘못된 변형을 거두려면 `v2`로 올린다(Cache API는 배포를 넘어 남는다).
 
@@ -99,6 +100,8 @@ Cloudflare Images(5c): 무료 **5,000 고유 변환/달**(원본 사진 × 변�
 | 2026-11-07 다시 배포 | `5c4928ac-3bc7-4ea2-871b-375189e62532` | WS1·WS2(시작 문 — 아이콘은 글꼴·문구 뒤 최대 2초·한 번 연 문은 그대로, 문구 파일이 실패하면 미리 읽기 1번), 메인 세션이 같은 명령으로. Worker 코드·secret·바인딩 그대로(웹 번들만). 확인(11화면 첫 프레임, `/api` 표본)은 `docs/design/reports/phase5.md` 5.7 | 코드 `5d754ca` — `5c90a2a86b3d41e33625.wasm` · `658820f72b4617efb380.wasm`(그대로), 자산 26개(로컬 dist 기준) |
 | 2026-12-22 다시 배포 | `6a905a78-4702-455b-9bf1-fc0a72580d90` | Safari 27.2(iOS) 흰 화면 우회(WebKit 329421 — Skiko 연결 코드의 꼬리 호출), 메인 세션이 사용자 승인으로 같은 명령으로. Worker 코드·secret·바인딩 그대로(`animalshelter.js`만) | 코드 `a7a00a3` — `5c90a2a86b3d41e33625.wasm` · `658820f72b4617efb380.wasm`(그대로), 자산 26개 |
 | 2026-12-25 다시 배포 | `dddeda24-edc3-4a42-9a4d-456aa58bf160` | 새 화면(크림·갈색·노랑), 문의·개인정보 화면, Compose Multiplatform 1.13.0, 분당 요청 제한(`API_LIMIT`·`IMG_LIMIT`·`SHARE_LIMIT`), 하루 한도 보호, 대표자 이름 비우기. Worker 코드·바인딩 바뀜, secret 그대로. 확인: Chrome·WebKit 목록·상세, 요청이 몰리면 `/api` 429, `/a`는 늘 200, `careOwnerNm` 값 0 | 코드 `134e128` — `3a978d37b85567432374.wasm` · `6c56c39d16176f79727d.wasm`, 바뀐 자산 10개 |
+| 2026-12-26 다시 배포 | `d4a94ae0-dc17-417b-924b-8e7a504ea38d` | 공고가 걸리지 않는 옛 시/군/구 제외, wasm·글꼴 brotli(첫 전송량 7.5MB → 5.9MB) | 코드 `2253f1e` — `7f051c8f72bd523c0336.wasm` · `6c56c39d16176f79727d.wasm` |
+| 2026-12-26 다시 배포 | `7d8b06d3-74db-4ad6-87a7-14ef583c5c9c` | 시/군/구에 남던 "경기도"·"서울특별시" 줄 제외. 확인: 서울·경기·경남 목록 | 코드 `6ed8c84` — `209a570663971ff609c4.wasm` · `6c56c39d16176f79727d.wasm` |
 
 - 사망 종료 미리보기(5d): `curl -sS <주소>/a/411321202600387`의 `og:title`이 "이 공고는 더 이상 볼 수 없어요", `og:image` 없음, `twitter:card` `summary`(D1 — MISS면 실호출 ≤ 3).
 - 다시 배포한 뒤 확인(계정 명령 없이): `curl -sI https://animalshelter.mulddae.workers.dev/`가 200, 배포된 `animalshelter.js`가 가리키는 wasm 이름 = 로컬 dist, 바뀐 화면은 Playwright(`/api`는 표본 — 실호출 0). B1은 `docs/design/reports/phase4b.md` 10.2. 사진 변환(5c)은 `curl -sS -o /dev/null -D - "<주소>/img/shelter/2026/10/202611041511187.jpg?size=sq480"`가 200 `image/webp`·`x-relay-image: sq480; engine=binding`(D1), 같은 경로를 토큰 없이 부르면 `image/jpeg`·`BYPASS`·`original`(D5 — `og:image`가 쓰는 원본). 사진 요청이고 API는 0이다.

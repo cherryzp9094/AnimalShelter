@@ -4,6 +4,7 @@
 import assetLinks from "./assetlinks.json";
 import * as image from "./image.js";
 import * as lib from "./lib.js";
+import * as stale from "./stale.js";
 
 const TIMEOUT_MS = 20000;
 const JSON_TYPE = "application/json; charset=utf-8";
@@ -145,37 +146,44 @@ async function handleApi(url, env, ctx, head) {
   if (head) return new Response(null, { headers: lib.headHeaders("api") });
 
   const ttl = lib.CACHE_TTL_SECONDS[route.operation];
-  const cacheKey = ttl ? new Request(lib.cacheKeyUrl(url.origin, route.service, route.operation, query.params)) : null;
-  if (cacheKey) {
-    const hit = await caches.default.match(cacheKey);
-    if (hit) return apiResponse(hit.status, await hit.text(), "HIT");
+  const load = () => loadApi(route, query.params, env);
+  if (!ttl) {
+    const { status, body } = await load();
+    return apiResponse(status, body, "BYPASS");
   }
+  const { status, body, state } = await stale.serve(
+    {
+      cacheKey: new Request(lib.cacheKeyUrl(url.origin, route.service, route.operation, query.params)),
+      ttl,
+      staleTtl: lib.staleTtlSeconds(route.operation),
+      contentType: JSON_TYPE,
+    },
+    {
+      cache: caches.default,
+      load,
+      now: () => Date.now(),
+      sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+      waitUntil: (promise) => ctx.waitUntil(promise),
+    },
+  );
+  return apiResponse(status, body, state);
+}
 
+/** 업스트림 한 번. 던지지 않는다(예외 메시지에는 URL=키가 있을 수 있다). */
+async function loadApi(route, params, env) {
   const rest = quotaRest(route.service);
-  if (rest) return apiResponse(rest.status, rest.body, "QUOTA");
-
-  let upstream;
-  let text;
+  if (rest) return { status: rest.status, body: rest.body, cacheable: false, state: "QUOTA" };
   try {
-    upstream = await fetch(lib.buildUpstreamUrl(route.service, route.operation, query.params, env.SERVICE_KEY), {
+    const upstream = await fetch(lib.buildUpstreamUrl(route.service, route.operation, params, env.SERVICE_KEY), {
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    text = lib.stripOwnerNames(await upstream.text());
+    const body = lib.stripOwnerNames(await upstream.text());
+    restIfQuotaExceeded(route.service, upstream.status, body);
+    return { status: upstream.status, body, cacheable: lib.shouldCache(upstream.status, body, route.operation) };
   } catch {
-    return jsonResponse(502, { relayError: "upstream" });
+    return { status: 502, body: JSON.stringify({ relayError: "upstream" }), cacheable: false };
   }
-  restIfQuotaExceeded(route.service, upstream.status, text);
-
-  if (!cacheKey) return apiResponse(upstream.status, text, "BYPASS");
-
-  if (lib.shouldCache(upstream.status, text, route.operation)) {
-    const stored = new Response(text, {
-      headers: { "Content-Type": JSON_TYPE, "Cache-Control": `public, max-age=${ttl}` },
-    });
-    ctx.waitUntil(caches.default.put(cacheKey, stored));
-  }
-  return apiResponse(upstream.status, text, "MISS");
 }
 
 /** 한도 초과 응답이면 기억하고 잠시 업스트림을 부르지 않는다. */
