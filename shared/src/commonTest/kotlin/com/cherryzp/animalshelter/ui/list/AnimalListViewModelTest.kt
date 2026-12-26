@@ -508,6 +508,41 @@ class AnimalListViewModelTest {
     }
 
     @Test
+    fun `좁은 지역에서 0건이면 다른 조건은 두고 시도로 넓힌다`() = runVmTest {
+        val filter = SearchFilter(
+            kind = AnimalKind.CAT,
+            sidoCode = "6410000",
+            sidoName = "경기도",
+            sigunguCode = "5550000",
+            sigunguName = "권선구",
+            shelterRegNo = "1",
+            shelterName = "보호소"
+        )
+        val none = loaded(items = emptyList(), totalCount = 0, hasMore = false)
+        val env = Env(initial = none.copy(filter = filter)).also { subscribe(it) }
+
+        assertEquals(FullScreenState.EmptyRegion("보호소", "경기도"), env.state.fullScreen)
+        env.vm.onWidenRegion()
+        advanceUntilIdle()
+        assertEquals(
+            SearchFilter(kind = AnimalKind.CAT, sidoCode = "6410000", sidoName = "경기도"),
+            env.animals.searchCalls.last()
+        )
+    }
+
+    @Test
+    fun `시도만 골랐으면 그대로, 시도 없이 보호소만 골랐으면 전국으로`() = runVmTest {
+        val none = loaded(items = emptyList(), totalCount = 0, hasMore = false)
+        val sido = SearchFilter(sidoCode = "6410000", sidoName = "경기도")
+        val shelter = SearchFilter(shelterRegNo = "1", shelterName = "보호소")
+        val wide = Env(initial = none.copy(filter = sido)).also { subscribe(it) }
+        val only = Env(initial = none.copy(filter = shelter)).also { subscribe(it) }
+
+        assertEquals(FullScreenState.Empty, wide.state.fullScreen)
+        assertEquals(FullScreenState.EmptyRegion("보호소", null), only.state.fullScreen)
+    }
+
+    @Test
     fun `빈 결과·오류·첫 로딩·끝 행`() = runVmTest {
         val empty = Env(initial = loaded(items = emptyList(), totalCount = 0, hasMore = false))
             .also { subscribe(it) }

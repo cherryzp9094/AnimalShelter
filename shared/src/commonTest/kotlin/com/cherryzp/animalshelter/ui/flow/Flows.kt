@@ -29,6 +29,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
@@ -75,6 +76,8 @@ import com.cherryzp.animalshelter.resources.disclaimer
 import com.cherryzp.animalshelter.resources.empty_bookmarks
 import com.cherryzp.animalshelter.resources.empty_change_filter
 import com.cherryzp.animalshelter.resources.empty_results_month
+import com.cherryzp.animalshelter.resources.empty_results_region
+import com.cherryzp.animalshelter.resources.empty_widen_region
 import com.cherryzp.animalshelter.resources.error_network
 import com.cherryzp.animalshelter.resources.filter_include_deaths
 import com.cherryzp.animalshelter.resources.filter_include_deaths_disabled
@@ -88,6 +91,8 @@ import com.cherryzp.animalshelter.resources.sort_latest
 import com.cherryzp.animalshelter.resources.state_notice
 import com.cherryzp.animalshelter.resources.status_ended_reason
 import com.cherryzp.animalshelter.resources.status_protecting
+import com.cherryzp.animalshelter.resources.title_bookmarks
+import com.cherryzp.animalshelter.resources.title_list
 import com.cherryzp.animalshelter.resources.title_settings
 import com.cherryzp.animalshelter.ui.common.TestTags
 import kotlin.math.abs
@@ -95,6 +100,7 @@ import kotlin.math.min
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
@@ -1312,5 +1318,58 @@ suspend fun ComposeUiTest.reportFromDetailFlow(fakes: FlowFakes) {
     awaitCondition("상세로 돌아옴") {
         onAllNodes(hasText(section)).fetchSemanticsNodes().isEmpty() &&
             onAllNodes(hasText(report)).fetchSemanticsNodes().isNotEmpty()
+    }
+}
+
+/** T26: 내려간 목록에서 제목을 누르거나 플랫폼 요청(아이폰 상태 표시줄)이 오면 맨 위로. 북마크 제목도 같다. */
+@OptIn(ExperimentalTestApi::class)
+suspend fun ComposeUiTest.scrollToTopFlow(fakes: FlowFakes, requests: MutableSharedFlow<Unit>) {
+    val many = manyResults()
+    fakes.animals.results.value = many
+    many.items.reversed().forEach { fakes.bookmarks.add(it) }
+    val first = TestTags.card(FIRST_MANY)
+    awaitTag(first)
+
+    dragGridUntil("목록이 내려감", -500f, SHRINK_MAX_DRAGS) { isAboveGrid(first) }
+    onNodeWithText(getString(Res.string.title_list)).performTouchInput { click() }
+    awaitCondition("제목을 눌러 맨 위") { !isAboveGrid(first) }
+
+    dragGridUntil("목록이 다시 내려감", -500f, SHRINK_MAX_DRAGS) { isAboveGrid(first) }
+    requests.emit(Unit)
+    awaitCondition("요청을 받아 맨 위") { !isAboveGrid(first) }
+
+    awaitTag(TestTags.OPEN_BOOKMARKS).performClick()
+    awaitTag(TestTags.BOOKMARKS_TOP_BAR)
+    awaitIdle()
+    awaitTag(first)
+    dragGridUntil("북마크가 내려감", -500f, SHRINK_MAX_DRAGS) { isAboveGrid(first) }
+    onNodeWithText(getString(Res.string.title_bookmarks)).performTouchInput { click() }
+    awaitCondition("북마크 맨 위") { !isAboveGrid(first) }
+}
+
+/** T27: 시/군/구에서 0건 → [경기도 전체에서 찾기] → 다른 조건은 두고 시/도로 다시 찾는다. */
+@OptIn(ExperimentalTestApi::class)
+suspend fun ComposeUiTest.widenRegionFlow(fakes: FlowFakes) {
+    val filter = SearchFilter(
+        kind = AnimalKind.CAT,
+        sidoCode = "6410000",
+        sidoName = "경기도",
+        sigunguCode = "5550000",
+        sigunguName = "권선구"
+    )
+    fakes.animals.results.value = SearchResults(
+        filter = filter,
+        totalCount = 0,
+        fetchedAt = Instant.parse("2026-11-04T01:00:00Z")
+    )
+    val message = getString(Res.string.empty_results_region, "경기도 권선구")
+    val widen = getString(Res.string.empty_widen_region, "경기도")
+    awaitCondition("좁은 지역 0건 안내") {
+        onAllNodes(hasText(message)).fetchSemanticsNodes().isNotEmpty()
+    }
+    onNode(hasText(widen) and hasClickAction()).performScrollTo().performClick()
+    awaitCondition("시/도로 다시 찾음") {
+        fakes.animals.searchCalls.lastOrNull() ==
+            filter.copy(sigunguCode = null, sigunguName = null)
     }
 }

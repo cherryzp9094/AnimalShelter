@@ -45,6 +45,7 @@ import com.cherryzp.animalshelter.ui.common.LARGE_FONT_SCALE
 import com.cherryzp.animalshelter.ui.common.RowFocusCorner
 import com.cherryzp.animalshelter.ui.common.TestTags
 import com.cherryzp.animalshelter.ui.common.innerFocusRing
+import com.cherryzp.animalshelter.ui.common.titleTap
 import com.cherryzp.animalshelter.ui.theme.DialogShape
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -57,6 +58,7 @@ private val InlineLayoutToggleWidth = 480.dp
 /**
  * 목록 상단 바(브리핑 A6): 조건 · [넓으면 보기 전환] · 북마크 · 더 보기(보기 전환 · 새로고침 · 설정).
  * 글자를 크게 하고 폭이 좁으면 제목이 잘리지 않게 북마크를 더 보기로 옮긴다. 정렬은 목록 머리에 있다.
+ * 제목을 누르면 맨 위로([onTitleTap]).
  * 새로고침은 모든 플랫폼의 더 보기에 둔다(웹 마우스·TalkBack 사용자의 당겨서 새로고침 대체).
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,6 +70,7 @@ fun ListTopBar(
     onOpenBookmarks: () -> Unit,
     onRefresh: () -> Unit,
     onOpenSettings: () -> Unit,
+    onTitleTap: () -> Unit,
     modifier: Modifier = Modifier,
     scrollBehavior: TopAppBarScrollBehavior? = null,
 ) {
@@ -93,7 +96,7 @@ fun ListTopBar(
                     },
                     maxLines = if (narrow) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() }
+                    modifier = Modifier.titleTap(onTitleTap).semantics { heading() }
                 )
             },
             scrollBehavior = scrollBehavior,

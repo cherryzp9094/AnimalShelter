@@ -51,6 +51,9 @@ import com.cherryzp.animalshelter.resources.action_view_bookmarks
 import com.cherryzp.animalshelter.resources.empty_change_filter
 import com.cherryzp.animalshelter.resources.empty_results
 import com.cherryzp.animalshelter.resources.empty_results_month
+import com.cherryzp.animalshelter.resources.empty_results_region
+import com.cherryzp.animalshelter.resources.empty_widen_all
+import com.cherryzp.animalshelter.resources.empty_widen_region
 import com.cherryzp.animalshelter.resources.error_network
 import com.cherryzp.animalshelter.resources.list_end
 import com.cherryzp.animalshelter.resources.list_end_month
@@ -68,6 +71,7 @@ import com.cherryzp.animalshelter.ui.common.pluralText
 import com.cherryzp.animalshelter.ui.common.progressName
 import com.cherryzp.animalshelter.ui.common.rememberIsSlow
 import com.cherryzp.animalshelter.ui.common.rememberPaneLazyGridState
+import com.cherryzp.animalshelter.ui.common.rememberScrollToTop
 import com.cherryzp.animalshelter.ui.common.resetToTop
 import com.cherryzp.animalshelter.ui.common.resolve
 import com.cherryzp.animalshelter.ui.common.statusMessage
@@ -102,6 +106,7 @@ fun AnimalListScreen(
         onRefresh = viewModel::onRefresh,
         onRetry = viewModel::onRetry,
         onNearEnd = viewModel::onNearEnd,
+        onWidenRegion = viewModel::onWidenRegion,
         onSortSelected = viewModel::onSortSelected,
         onQuickKind = viewModel::onQuickKind,
         onToggleNoticing = viewModel::onToggleNoticing,
@@ -144,6 +149,7 @@ fun AnimalListScreen(
     onMessageAction: (action: MessageAction, id: Long) -> Unit,
     modifier: Modifier = Modifier,
     onOpenOfficialSite: () -> Unit = {},
+    onWidenRegion: () -> Unit = {},
     selectedDesertionNo: String? = null,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -180,6 +186,8 @@ fun AnimalListScreen(
         }
     }
 
+    val scrollToTop = rememberScrollToTop(gridState, scrollBehavior.state)
+
     val currentOnNearEnd by rememberUpdatedState(onNearEnd)
     LaunchedEffect(gridState) {
         snapshotFlow {
@@ -195,6 +203,7 @@ fun AnimalListScreen(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             ListTopBar(
+                onTitleTap = scrollToTop,
                 layout = state.layout,
                 onOpenFilter = onOpenFilter,
                 onToggleLayout = onToggleLayout,
@@ -240,6 +249,7 @@ fun AnimalListScreen(
                         listBody(
                             state = state,
                             onOpenFilter = onOpenFilter,
+                            onWidenRegion = onWidenRegion,
                             onRetry = onRetry,
                             onOpenOfficialSite = onOpenOfficialSite,
                             onOpenBookmarks = onOpenBookmarks
@@ -275,6 +285,7 @@ private fun LazyGridScope.wideItem(key: String, content: @Composable () -> Unit)
 private fun LazyGridScope.listBody(
     state: AnimalListUiState,
     onOpenFilter: () -> Unit,
+    onWidenRegion: () -> Unit,
     onRetry: () -> Unit,
     onOpenOfficialSite: () -> Unit,
     onOpenBookmarks: () -> Unit,
@@ -283,6 +294,20 @@ private fun LazyGridScope.listBody(
     when {
         state.isInitialLoading -> wideItem("loading") {
             FirstLoading(onOpenBookmarks)
+        }
+
+        fullScreen is FullScreenState.EmptyRegion -> wideItem("empty_region") {
+            FullScreenMessage(
+                text = stringResource(Res.string.empty_results_region, fullScreen.name),
+                primaryLabel = fullScreen.widerName
+                    ?.let { stringResource(Res.string.empty_widen_region, it) }
+                    ?: stringResource(Res.string.empty_widen_all),
+                onPrimary = onWidenRegion,
+                secondaryLabel = stringResource(Res.string.empty_change_filter),
+                onSecondary = onOpenFilter,
+                scroll = false,
+                modifier = Modifier.padding(vertical = 24.dp)
+            )
         }
 
         fullScreen is FullScreenState.Empty -> wideItem("empty") {

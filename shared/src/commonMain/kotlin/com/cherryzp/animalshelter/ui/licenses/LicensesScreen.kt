@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -54,6 +53,7 @@ import com.cherryzp.animalshelter.ui.common.TopBarTitle
 import com.cherryzp.animalshelter.ui.common.innerFocusRing
 import com.cherryzp.animalshelter.ui.common.outerFocusRing
 import com.cherryzp.animalshelter.ui.common.progressName
+import com.cherryzp.animalshelter.ui.common.rememberTopScrollState
 import com.cherryzp.animalshelter.ui.common.resolve
 import com.cherryzp.animalshelter.ui.theme.AnimalShelterTheme
 import kotlin.coroutines.cancellation.CancellationException
@@ -102,7 +102,7 @@ fun LicensesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberTopScrollState(scrollBehavior.state))
                 .testTag(TestTags.LICENSES_SCROLL)
         ) {
             Column(

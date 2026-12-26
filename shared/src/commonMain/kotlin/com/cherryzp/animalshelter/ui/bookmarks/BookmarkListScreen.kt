@@ -47,6 +47,8 @@ import com.cherryzp.animalshelter.ui.common.TopBarTitle
 import com.cherryzp.animalshelter.ui.common.innerFocusRing
 import com.cherryzp.animalshelter.ui.common.listTopBarScrollBehavior
 import com.cherryzp.animalshelter.ui.common.rememberPaneLazyGridState
+import com.cherryzp.animalshelter.ui.common.rememberScrollToTop
+import com.cherryzp.animalshelter.ui.common.titleTap
 import com.cherryzp.animalshelter.ui.preview.PreviewData
 import com.cherryzp.animalshelter.ui.theme.AnimalShelterTheme
 import org.jetbrains.compose.resources.painterResource
@@ -99,6 +101,7 @@ fun BookmarkListScreen(
     val gridState = rememberPaneLazyGridState()
     // 비면 그리드가 없다 — 바를 맨 위 상태로(4a 검토 F2)
     val scrollBehavior = listTopBarScrollBehavior(gridState, gridShown = !state.isEmpty)
+    val scrollToTop = rememberScrollToTop(gridState, scrollBehavior.state)
     MessageSnackbarEffect(
         message = state.message,
         snackbarHostState = snackbarHostState,
@@ -123,7 +126,10 @@ fun BookmarkListScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    TopBarTitle(stringResource(Res.string.title_bookmarks))
+                    TopBarTitle(
+                        stringResource(Res.string.title_bookmarks),
+                        Modifier.titleTap(scrollToTop)
+                    )
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack, modifier = Modifier.innerFocusRing()) {

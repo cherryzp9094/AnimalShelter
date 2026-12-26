@@ -50,6 +50,9 @@
     <string name="list_load_more_failed">Couldn’t load more.</string>
     <string name="empty_results">No animals match your filters.</string>
     <string name="empty_results_month">No matches in the last month. Widen the intake dates or change your filters.</string>
+    <string name="empty_results_region">No matches in %1$s. The animal may be at a shelter in a nearby area.</string>
+    <string name="empty_widen_region">Search all of %1$s</string>
+    <string name="empty_widen_all">Search all regions</string>
     <string name="empty_change_filter">Change filters</string>
     <string name="status_noticing">Posted</string>
     <string name="status_protecting">In care</string>

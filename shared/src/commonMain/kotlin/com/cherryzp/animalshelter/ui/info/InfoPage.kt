@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -33,6 +32,7 @@ import com.cherryzp.animalshelter.resources.action_back
 import com.cherryzp.animalshelter.ui.common.TopBarTitle
 import com.cherryzp.animalshelter.ui.common.WordText
 import com.cherryzp.animalshelter.ui.common.innerFocusRing
+import com.cherryzp.animalshelter.ui.common.rememberTopScrollState
 import org.jetbrains.compose.resources.stringResource
 
 /** 읽는 글이라 설정(720dp)보다 좁게 둔다. */
@@ -74,7 +74,7 @@ internal fun InfoPage(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberTopScrollState(scrollBehavior.state))
         ) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(28.dp),

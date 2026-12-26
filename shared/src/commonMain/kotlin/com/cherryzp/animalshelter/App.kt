@@ -30,6 +30,7 @@ import com.cherryzp.animalshelter.ui.common.ImageUrlResolver
 import com.cherryzp.animalshelter.ui.common.LocalDarkSystemBarRequests
 import com.cherryzp.animalshelter.ui.common.LocalPhotoVariants
 import com.cherryzp.animalshelter.ui.common.LocalReducedMotion
+import com.cherryzp.animalshelter.ui.common.LocalScrollToTopRequests
 import com.cherryzp.animalshelter.ui.common.PHOTO_CROSSFADE_MILLIS
 import com.cherryzp.animalshelter.ui.common.PhotoVariants
 import com.cherryzp.animalshelter.ui.theme.AnimalShelterTheme
@@ -90,6 +91,7 @@ fun App(hooks: PlatformHooks = PlatformHooks()) {
     CompositionLocalProvider(
         LocalDarkSystemBarRequests provides darkBarRequests,
         LocalReducedMotion provides hooks.reducedMotion,
+        LocalScrollToTopRequests provides hooks.scrollToTopRequests,
         LocalPhotoVariants provides photoVariants
     ) {
         AnimalShelterTheme(darkTheme = dark) {

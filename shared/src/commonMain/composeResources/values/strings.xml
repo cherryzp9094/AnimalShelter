@@ -49,6 +49,9 @@
     <string name="list_load_more_failed">다음 목록을 불러오지 못했어요.</string>
     <string name="empty_results">조건에 맞는 동물 친구들이 없어요.</string>
     <string name="empty_results_month">최근 1개월 안에는 조건에 맞는 동물이 없어요. 접수일을 넓히거나 다른 조건을 골라 보세요.</string>
+    <string name="empty_results_region">%1$s에는 조건에 맞는 동물이 없어요. 가까운 다른 지역 보호소에 있을 수도 있어요.</string>
+    <string name="empty_widen_region">%1$s 전체에서 찾기</string>
+    <string name="empty_widen_all">전국에서 찾기</string>
     <string name="empty_change_filter">조건 바꾸기</string>
     <string name="status_noticing">공고중</string>
     <string name="status_protecting">보호중</string>

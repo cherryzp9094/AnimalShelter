@@ -46,7 +46,7 @@ fun conditionParts(filter: SearchFilter, sort: SortOrder, today: LocalDate): Lis
     }
 
 /** 보호소를 골랐으면 그 이름, 아니면 "시도 시군구", 고르지 않았으면 null. */
-private fun regionName(filter: SearchFilter): String? {
+internal fun regionName(filter: SearchFilter): String? {
     if (filter.shelterRegNo != null) filter.shelterName?.let { return it }
     val names = listOfNotNull(
         filter.sidoName.takeIf { filter.sidoCode != null },

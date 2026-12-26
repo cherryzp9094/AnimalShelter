@@ -71,6 +71,12 @@ sealed interface FullScreenState {
     /** 오류 없이 0건 → 조건 바꾸기. */
     data object Empty : FullScreenState
 
+    /**
+     * 시/군/구나 보호소([name])를 골라 0건 → 다른 조건은 두고 지역만 넓히기. [widerName]은 넓힐 시/도, null이면 전국
+     * (보호소 화면의 "이 보호소의 공고"는 시/도 조건이 없다).
+     */
+    data class EmptyRegion(val name: String, val widerName: String?) : FullScreenState
+
     /** 오류 → 문구 + (가능하면) 다시 시도 + 북마크 보기. */
     data class Error(val text: UiText, val canRetry: Boolean) : FullScreenState
 }

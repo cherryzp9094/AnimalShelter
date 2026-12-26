@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
@@ -68,6 +67,7 @@ import com.cherryzp.animalshelter.ui.common.TopBarTitle
 import com.cherryzp.animalshelter.ui.common.WordText
 import com.cherryzp.animalshelter.ui.common.choiceState
 import com.cherryzp.animalshelter.ui.common.innerFocusRing
+import com.cherryzp.animalshelter.ui.common.rememberTopScrollState
 import com.cherryzp.animalshelter.ui.detail.SourceText
 import com.cherryzp.animalshelter.ui.theme.AnimalShelterTheme
 import org.jetbrains.compose.resources.stringResource
@@ -140,7 +140,7 @@ fun SettingsScreen(
             contentAlignment = Alignment.TopCenter,
             modifier = Modifier.fillMaxSize().padding(
                 innerPadding
-            ).verticalScroll(rememberScrollState())
+            ).verticalScroll(rememberTopScrollState(scrollBehavior.state))
         ) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),

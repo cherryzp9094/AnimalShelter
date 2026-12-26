@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -45,6 +44,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
@@ -116,6 +116,7 @@ import com.cherryzp.animalshelter.ui.common.isHeightCompact
 import com.cherryzp.animalshelter.ui.common.outerFocusRing
 import com.cherryzp.animalshelter.ui.common.progressName
 import com.cherryzp.animalshelter.ui.common.rememberPanePagerState
+import com.cherryzp.animalshelter.ui.common.rememberTopScrollState
 import com.cherryzp.animalshelter.ui.common.resolve
 import com.cherryzp.animalshelter.ui.common.uiText
 import com.cherryzp.animalshelter.ui.preview.PreviewData
@@ -343,6 +344,7 @@ fun AnimalDetailScreen(
                     state = state,
                     detail = detail,
                     nameLine = nameLine,
+                    barState = scrollBehavior.state,
                     onOpenPhoto = onOpenPhoto,
                     onOpenShelter = onOpenShelter,
                     onDial = onDial,
@@ -574,11 +576,13 @@ private fun HomeButton(showName: Boolean, onClick: () -> Unit) {
  * 본문(B4): 칸이 받은 폭 < 600dp → 1단, ≥ 600dp → 2단(왼쪽 40%·280~420dp에 사진 + 이름·상태,
  * 오른쪽에 나머지). 순서: 사진 → 이름·상태 → 담당 보호소 → 요약 → 특징·접수·건강·공고·안내·출처. 전체가 한 `verticalScroll`, 본문 최대 840dp 가운데.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DetailContent(
     state: AnimalDetailUiState,
     detail: AnimalDetailUi,
     nameLine: NameLineTracker,
+    barState: TopAppBarState,
     onOpenPhoto: (Int) -> Unit,
     onOpenShelter: () -> Unit,
     onDial: (String) -> Unit,
@@ -664,7 +668,7 @@ private fun DetailContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxSize()
                 .onGloballyPositioned { nameLine.viewportTop = it.positionInRoot().y }
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberTopScrollState(barState))
                 .testTag(TestTags.DETAIL_SCROLL)
         ) {
             if (twoColumn) {

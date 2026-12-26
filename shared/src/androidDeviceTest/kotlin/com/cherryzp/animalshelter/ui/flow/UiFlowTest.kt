@@ -5,6 +5,7 @@ import com.cherryzp.animalshelter.PlatformHooks
 import com.cherryzp.animalshelter.model.ListLayout
 import com.cherryzp.animalshelter.navigation.NavigationBinding
 import kotlin.test.Test
+import kotlinx.coroutines.flow.MutableSharedFlow
 
 /**
  * UI 흐름 테스트 래퍼(브리핑 C6). 본문은 commonTest의 `Flows.kt`. 이름에 공백을 쓰지 않는다 — 기기 테스트 APK의
@@ -221,4 +222,16 @@ class UiFlowTest {
     /** T25 상세에서 두 번 안에 문의 화면으로, 뒤로 가면 상세. */
     @Test
     fun t25ReportFromDetail() = runFlowTest { reportFromDetailFlow(it) }
+
+    /** T26 제목을 누르거나 플랫폼 요청이 오면 맨 위로 — 목록·북마크. */
+    @Test
+    fun t26ScrollToTop() = MutableSharedFlow<Unit>().let { requests ->
+        runFlowTest(hooks = PlatformHooks(scrollToTopRequests = requests)) {
+            scrollToTopFlow(it, requests)
+        }
+    }
+
+    /** T27 좁은 지역에서 0건이면 시/도로 넓혀 찾기. */
+    @Test
+    fun t27WidenRegion() = runFlowTest { widenRegionFlow(it) }
 }

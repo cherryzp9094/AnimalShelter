@@ -198,6 +198,16 @@ class AnimalListViewModel(
         }
     }
 
+    /** 0건일 때 지역만 시/도(없으면 전국)로 넓힌다. 다른 조건은 그대로. */
+    fun onWidenRegion() = search(
+        results.value.filter.copy(
+            sigunguCode = null,
+            sigunguName = null,
+            shelterRegNo = null,
+            shelterName = null
+        )
+    )
+
     private fun search(filter: SearchFilter) {
         local.update { it.copy(lastAction = LastAction.SEARCH) }
         viewModelScope.launch { animals.search(filter) }
@@ -394,7 +404,7 @@ class AnimalListViewModel(
                     error.canRetry()
                 )
 
-                else -> FullScreenState.Empty
+                else -> emptyState(r.filter)
             },
             message = local.message,
             isDefaultDateWindow = r.filter.dateFrom == null && r.filter.dateTo == null,
@@ -417,4 +427,11 @@ class AnimalListViewModel(
             pluralText(Res.plurals.list_total_count, shown, formatCount(shown))
         }
     }
+}
+
+/** 0건 화면. 시/도보다 좁게 골랐으면 넓힐 곳을 같이 준다. */
+private fun emptyState(filter: SearchFilter): FullScreenState {
+    val narrow = filter.sigunguCode != null || filter.shelterRegNo != null
+    val name = regionName(filter).takeIf { narrow } ?: return FullScreenState.Empty
+    return FullScreenState.EmptyRegion(name, filter.sidoName.takeIf { filter.sidoCode != null })
 }
