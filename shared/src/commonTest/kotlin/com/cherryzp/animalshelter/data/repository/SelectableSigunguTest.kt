@@ -9,7 +9,7 @@ class SelectableSigunguTest {
     private fun sigungu(upr: String, vararg entries: Pair<String, String>) =
         entries.map { (code, name) -> Sigungu(upr, code, name) }
 
-    private fun List<Sigungu>.names() = selectable().map { it.name }
+    private fun List<Sigungu>.names(sido: String) = selectable(sido).map { it.name }
 
     @Test
     fun `시도 자신과 공고가 없는 구를 뺀다`() {
@@ -21,13 +21,22 @@ class SelectableSigunguTest {
             "3760000" to "권선구",
             "3740000" to "수원시"
         )
-        assertEquals(listOf("안산시", "수원시"), list.names())
+        assertEquals(listOf("안산시", "수원시"), list.names("6410000"))
+    }
+
+    @Test
+    fun `상위 코드가 비어 온 시도 자신도 뺀다`() {
+        val list = listOf(
+            Sigungu("", "6410000", "경기도"),
+            Sigungu("6410000", "4160000", "가평군")
+        )
+        assertEquals(listOf("가평군"), list.names("6410000"))
     }
 
     @Test
     fun `가정보호는 지역이 아니라서 뺀다`() {
         val list = sigungu("6110000", "6119999" to "가정보호", "3220000" to "강남구")
-        assertEquals(listOf("강남구"), list.names())
+        assertEquals(listOf("강남구"), list.names("6110000"))
     }
 
     @Test
@@ -38,13 +47,13 @@ class SelectableSigunguTest {
             "5320000" to "창원시",
             "5670000" to "창원시"
         )
-        assertEquals(listOf("5670000"), list.selectable().map { it.code })
+        assertEquals(listOf("5670000"), list.selectable("6480000").map { it.code })
     }
 
     @Test
     fun `세종은 하나뿐인 줄을 남긴다`() {
         val list = sigungu("5690000", "5690000" to "세종특별자치시")
-        assertEquals(listOf("세종특별자치시"), list.names())
+        assertEquals(listOf("세종특별자치시"), list.names("5690000"))
     }
 
     @Test
@@ -55,6 +64,6 @@ class SelectableSigunguTest {
             "6510000" to "제주시",
             "6500000" to "제주특별자치도"
         )
-        assertEquals(emptyList(), list.names())
+        assertEquals(emptyList(), list.names("6500000"))
     }
 }

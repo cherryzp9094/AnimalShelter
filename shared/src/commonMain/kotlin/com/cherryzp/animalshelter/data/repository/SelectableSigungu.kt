@@ -26,13 +26,13 @@ private val emptyCodes = setOf(
 /**
  * 고르면 늘 0건이 되는 줄을 뺀 시군구. API는 시도 자신("경기도")과 없어진 구를 시군구로 함께 준다.
  * 시도 자신을 고르려던 사람은 "전체"가 맞다. 세종은 자기 이름 한 줄이 전부라 남긴다.
- * 저장된 표에도 걸리게 받을 때가 아니라 내보낼 때 거른다.
+ * 시도 자신의 줄에는 `uprCd`가 없기도 해서 고른 시도 코드와 견준다. 저장된 표에도 걸리게 받을 때가 아니라 내보낼 때 거른다.
  */
-internal fun List<Sigungu>.selectable(): List<Sigungu> {
+internal fun List<Sigungu>.selectable(sidoCode: String): List<Sigungu> {
     if (size <= 1) return this
-    if (first().uprCode == JEJU_CODE) return emptyList()
+    if (sidoCode == JEJU_CODE) return emptyList()
     return filterNot { sigungu ->
-        sigungu.code == sigungu.uprCode ||
+        sigungu.code == sidoCode ||
             sigungu.code in emptyCodes ||
             pseudoCodeEndings.any(sigungu.code::endsWith)
     }
