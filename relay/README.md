@@ -58,7 +58,7 @@ npx wrangler dev --var IMAGE_ENGINE:fetch   # 사진 변환 엔진을 바꿔 띄
 | 그 밖 | 정적 자산(SPA: 없는 경로도 `index.html`) |
 
 - 메서드: GET·HEAD만(그 밖 405). `/api`·`/img`의 `OPTIONS`는 사전 요청.
-- **HEAD**(4a): `/api`·`/a`의 HEAD는 업스트림을 부르지 않는다(캐시도 보지 않는다). 경로·파라미터 검사는 GET과 같아 잘못되면 같은 404/400, 맞으면 200 + GET의 헤더만(`/api`: `application/json; charset=utf-8`·`no-store`·`X-Relay-Cache: BYPASS`, `/a`: `text/html; charset=utf-8`·`public, max-age=3600`), 본문 없음. `/img`의 HEAD는 GET처럼 사진 서버를 부른다(한도 밖, 미리보기 봇이 형식을 본다) — `?size=`가 있어도 변환하지 않는다(`X-Relay-Image: original; reason=head`, 5c). 정적 자산의 HEAD는 Static Assets가 처리한다.
+- **HEAD**(4a): `/api`·`/a`의 HEAD는 업스트림을 부르지 않는다(캐시도 보지 않는다). 경로·파라미터 검사는 GET과 같아 잘못되면 GET과 같은 답(`/api` 404·400, `/a` 302), 맞으면 200 + GET의 헤더만(`/api`: `application/json; charset=utf-8`·`no-store`·`X-Relay-Cache: BYPASS`, `/a`: `text/html; charset=utf-8`·`public, max-age=3600`), 본문 없음. `/img`의 HEAD는 GET처럼 사진 서버를 부른다(한도 밖, 미리보기 봇이 형식을 본다) — `?size=`가 있어도 변환하지 않는다(`X-Relay-Image: original; reason=head`, 5c). 정적 자산의 HEAD는 Static Assets가 처리한다.
 - CORS(`/api`·`/img`만, 판정은 `lib.corsDecision`): Origin 없는 요청(curl·Android·같은 origin GET)은 CORS 헤더 없이 허용. Worker 자신의 origin이면 허용. `ALLOWED_ORIGINS`(로컬 개발 8080)는 **Worker가 루프백(`127.0.0.1`·`localhost`·`[::1]`)에서 돌 때만** 쓴다 — 배포에서는 그 목록이 남아 있어도 `localhost`가 열리지 않는다. 허용이면 `Access-Control-Allow-Origin`·`Vary: Origin`·`Access-Control-Expose-Headers: X-Relay-Cache, X-Relay-Image, X-Relay-Upstream-Cache`, 사전 요청은 204. 그 밖 Origin은 403.
 - 업스트림 실패·타임아웃: 502 `{"relayError":"upstream"}`.
 - `/img` 진단 헤더(5c): `X-Relay-Cache`(`HIT` 저장된 변형 · `MISS` 토큰 있음 · `BYPASS` 토큰 없음·HEAD), `X-Relay-Image`(`sq480; engine=binding`·`fit1080; engine=fetch`·`original`·`original; reason=…`), `X-Relay-Upstream-Cache`(원본 응답의 `cf-cache-status`, 없거나 HIT 변형이면 `-` — 로컬 `wrangler dev`는 하위 요청에 캐시 층이 없어 늘 `-`, 배포에서 `HIT`·`MISS`). CORS `Access-Control-Expose-Headers`에 셋 다(`lib.EXPOSE_HEADERS`). 오류 메시지·URL은 헤더·로그에 쓰지 않는다(코드 숫자만).
@@ -103,6 +103,7 @@ Cloudflare Images(5c): 무료 **5,000 고유 변환/달**(원본 사진 × 변�
 | 2026-12-26 다시 배포 | `d4a94ae0-dc17-417b-924b-8e7a504ea38d` | 공고가 걸리지 않는 옛 시/군/구 제외, wasm·글꼴 brotli(첫 전송량 7.5MB → 5.9MB) | 코드 `2253f1e` — `7f051c8f72bd523c0336.wasm` · `6c56c39d16176f79727d.wasm` |
 | 2026-12-26 다시 배포 | `7d8b06d3-74db-4ad6-87a7-14ef583c5c9c` | 시/군/구에 남던 "경기도"·"서울특별시" 줄 제외. 확인: 서울·경기·경남 목록 | 코드 `6ed8c84` — `209a570663971ff609c4.wasm` · `6c56c39d16176f79727d.wasm` |
 | 2026-12-26 다시 배포 | `6f1caca6-976d-4b1f-9235-59147418d172` | 업스트림이 늦거나 실패하면 최근 저장분(`STALE`). 웹 자산 그대로 | relay만 — `stale.js` |
+| 2026-12-26 다시 배포 | `bbfb568f-539d-4d01-b364-57efa79ac6c5` | 잘린 공유 링크(`/a/12345`)는 첫 화면으로 302. 웹 자산 그대로 | relay만 |
 
 - 사망 종료 미리보기(5d): `curl -sS <주소>/a/411321202600387`의 `og:title`이 "이 공고는 더 이상 볼 수 없어요", `og:image` 없음, `twitter:card` `summary`(D1 — MISS면 실호출 ≤ 3).
 - 다시 배포한 뒤 확인(계정 명령 없이): `curl -sI https://animalshelter.mulddae.workers.dev/`가 200, 배포된 `animalshelter.js`가 가리키는 wasm 이름 = 로컬 dist, 바뀐 화면은 Playwright(`/api`는 표본 — 실호출 0). B1은 `docs/design/reports/phase4b.md` 10.2. 사진 변환(5c)은 `curl -sS -o /dev/null -D - "<주소>/img/shelter/2026/10/202611041511187.jpg?size=sq480"`가 200 `image/webp`·`x-relay-image: sq480; engine=binding`(D1), 같은 경로를 토큰 없이 부르면 `image/jpeg`·`BYPASS`·`original`(D5 — `og:image`가 쓰는 원본). 사진 요청이고 API는 0이다.
