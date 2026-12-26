@@ -38,6 +38,7 @@ internal class DefaultCodeTableRepository(
 
     override fun getSigunguStream(sidoCode: String): Flow<CacheState<List<Sigungu>>> =
         stream(CodeTable.Sigungu(sidoCode), sigunguSpec(sidoCode))
+            .map { state -> state.copy(data = state.data?.selectable()) }
 
     override fun getSheltersStream(
         sidoCode: String,

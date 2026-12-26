@@ -182,7 +182,7 @@ class CodeTableRepositoryTest {
             repo.refresh(CodeTable.Sigungu("6110000"))
             val state = repo.getSigunguStream("6110000").first { it.error != null }
 
-            assertEquals(10, state.data?.size)
+            assertEquals(9, state.data?.size) // 표본 10줄에서 "가정보호"를 뺀다
             assertEquals(ApiError.Http(500), state.error)
         }
     }
@@ -325,7 +325,7 @@ class CodeTableRepositoryTest {
             repo.getSigunguStream("6110000").settledWithin()
 
             assertEquals(16, repo.getSidoStream().first().data?.size)
-            assertEquals(10, repo.getSigunguStream("6110000").first().data?.size)
+            assertEquals(9, repo.getSigunguStream("6110000").first().data?.size)
         }
     }
 
