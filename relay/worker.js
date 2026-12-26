@@ -200,7 +200,8 @@ function quotaRest(service) {
 
 async function handleShare(request, url, env, ctx, canLookup) {
   const desertionNo = lib.parseShareId(url.pathname);
-  if (!desertionNo) return new Response("Not Found", { status: 404 });
+  // 옮겨 적다 잘린 링크로 온 사람이 막다른 화면을 보지 않게 첫 화면으로 보낸다
+  if (!desertionNo) return new Response(null, { status: 302, headers: { Location: "/", "Cache-Control": "no-store" } });
   // HEAD는 조회하지 않는다(R1)
   if (request.method === "HEAD") return new Response(null, { headers: lib.headHeaders("share") });
 
