@@ -40,7 +40,9 @@ function withSecurityHeaders(response) {
   if (missing.length === 0) return response;
   const headers = new Headers(response.headers);
   for (const [name, value] of missing) headers.set(name, value);
-  return new Response(response.body, { status: response.status, headers });
+  // 이미 줄인 본문(.br)은 그대로 — 표시가 없으면 한 번 더 줄인다
+  const encodeBody = headers.get("Content-Encoding") === "br" ? "manual" : "automatic";
+  return new Response(response.body, { status: response.status, headers, encodeBody });
 }
 
 async function route(request, env, ctx) {
@@ -83,7 +85,34 @@ async function route(request, env, ctx) {
     });
   }
   if (path.startsWith("/.well-known/")) return new Response("Not Found", { status: 404 });
+  if (lib.isBigAsset(path)) return handleBigAsset(request, url, env);
   return env.ASSETS.fetch(request);
+}
+
+/**
+ * wasm·글꼴: 배포 전에 최고 단계로 줄여 둔 `.br`이 있으면 그것을, 없거나 받을 수 없으면 원본을 낸다.
+ * 없는 자산은 index.html로 답하므로(single-page-application) 형식으로 가린다.
+ */
+async function handleBigAsset(request, url, env) {
+  const cacheControl = lib.bigAssetCacheControl(url.pathname);
+  if (lib.acceptsBrotli(request) && !request.headers.has("Range")) {
+    const packed = await env.ASSETS.fetch(new Request(`${url.origin}${url.pathname}.br`, request));
+    const isPage = (packed.headers.get("Content-Type") ?? "").includes("text/html");
+    if (packed.status === 304 || (packed.status === 200 && !isPage)) {
+      const headers = new Headers(packed.headers);
+      headers.set("Content-Type", lib.bigAssetType(url.pathname));
+      headers.set("Cache-Control", cacheControl);
+      headers.set("Vary", "Accept-Encoding");
+      if (packed.status === 304) return new Response(null, { status: 304, headers });
+      headers.set("Content-Encoding", "br");
+      return new Response(packed.body, { headers, encodeBody: "manual" });
+    }
+  }
+  const original = await env.ASSETS.fetch(request);
+  if (!original.ok || (original.headers.get("Content-Type") ?? "").includes("text/html")) return original;
+  const headers = new Headers(original.headers);
+  headers.set("Cache-Control", cacheControl);
+  return new Response(original.body, { status: original.status, headers });
 }
 
 /**

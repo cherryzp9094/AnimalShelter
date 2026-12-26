@@ -478,3 +478,26 @@ export const SECURITY_HEADERS = {
   "X-Content-Type-Options": "nosniff",
   "Content-Security-Policy": "frame-ancestors 'none'",
 };
+
+/** 미리 줄여 두고 내는 큰 파일(relay/compress.mjs가 같은 규칙으로 `.br`을 만든다). */
+export function isBigAsset(path) {
+  return /^\/[0-9a-f]+\.wasm$/.test(path) || /^\/composeResources\/.+\.otf$/.test(path);
+}
+
+export function bigAssetType(path) {
+  return path.endsWith(".wasm") ? "application/wasm" : "font/otf";
+}
+
+/** wasm은 이름에 내용 해시가 있어 바뀌면 주소가 바뀐다. 글꼴은 이름이 그대로라 일주일만. */
+export function bigAssetCacheControl(path) {
+  return path.endsWith(".wasm") ? "public, max-age=31536000, immutable" : "public, max-age=604800";
+}
+
+/** Cloudflare가 Accept-Encoding을 고쳐 넘기므로 방문자가 보낸 값(`cf.clientAcceptEncoding`)을 먼저 본다. */
+export function acceptsBrotli(request) {
+  const value = request.cf?.clientAcceptEncoding ?? request.headers.get("Accept-Encoding") ?? "";
+  return value.split(",").some((part) => {
+    const [name, ...params] = part.trim().toLowerCase().split(/\s*;\s*/);
+    return name === "br" && !params.some((param) => /^q=0(\.0*)?$/.test(param));
+  });
+}

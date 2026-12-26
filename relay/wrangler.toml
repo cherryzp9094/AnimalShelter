@@ -42,7 +42,8 @@ simple = { limit = 30, period = 60 }
 directory = "../webApp/build/dist/wasmJs/productionExecutable"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*", "/img/*", "/a/*", "/.well-known/*"]
+# 큰 파일(*.wasm·*.otf)은 미리 줄여 둔 .br로 낸다(relay/compress.mjs) — 첫 방문이 받는 양 7.5MB → 5.6MB.
+run_worker_first = ["/api/*", "/img/*", "/a/*", "/.well-known/*", "/*.wasm", "/composeResources/*.otf"]
 
 # 업스트림 URL(serviceKey 포함)이 추적·로그에 남지 않게 끈다.
 [observability]

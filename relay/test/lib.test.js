@@ -417,3 +417,22 @@ test("shareMeta: 종료(입양)·보호중은 지금 그대로 동물 제목·�
     assert.ok(meta.image?.startsWith("https://relay.example/img/"), processState);
   }
 });
+
+test("isBigAsset: 해시 이름 wasm과 글꼴만 미리 줄인 것을 낸다", () => {
+  assert.equal(lib.isBigAsset("/3a978d37b85567432374.wasm"), true);
+  assert.equal(lib.isBigAsset("/composeResources/app/font/pretendard_regular.otf"), true);
+  for (const path of ["/animalshelter.js", "/a.wasm.br", "/x/3a978d37.wasm", "/", "/font.otf"]) {
+    assert.equal(lib.isBigAsset(path), false, path);
+  }
+  assert.match(lib.bigAssetCacheControl("/3a.wasm"), /immutable/);
+  assert.doesNotMatch(lib.bigAssetCacheControl("/composeResources/a.otf"), /immutable/);
+});
+
+test("acceptsBrotli: 방문자가 보낸 값을 먼저 보고 q=0은 거절로 읽는다", () => {
+  const request = (accept, client) => ({ headers: new Headers(accept ? { "Accept-Encoding": accept } : {}), cf: client ? { clientAcceptEncoding: client } : undefined });
+  assert.equal(lib.acceptsBrotli(request("gzip, deflate, br, zstd")), true);
+  assert.equal(lib.acceptsBrotli(request("gzip, br", "gzip")), false);
+  assert.equal(lib.acceptsBrotli(request("gzip, br;q=0")), false);
+  assert.equal(lib.acceptsBrotli(request("br;q=0.5")), true);
+  assert.equal(lib.acceptsBrotli(request(null)), false);
+});
